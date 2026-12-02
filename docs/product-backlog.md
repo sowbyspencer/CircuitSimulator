@@ -8,32 +8,33 @@ Build a serverless, browser-based electrical system simulator that lets users vi
 
 | Order | ID        | Product Backlog Item                            | Status          |
 | ----: | --------- | ----------------------------------------------- | --------------- |
-|     1 | Story 3.1 | Under-Voltage Dropout & Compliance Clamping     | Ready           |
-|     2 | Story 3.2 | Voltage Collapse / Overload Detection           | Ready           |
-|     3 | Story 3.3 | Realistic Load Thermal & Over-Voltage Physics   | Ready           |
-|     4 | Story 1.3 | Pre-Configured Component Presets                | Ready           |
-|     5 | US-04     | Local Save/Open (`.json` persistence)           | Ready           |
-|     6 | US-05     | Parallel Loads & Busbars                        | Ready           |
-|     7 | US-05a    | Load Equivalent Resistance Display              | Ready           |
-|     8 | US-05b    | Bank-Level Source Current & Impedance Follow-up | Ready           |
-|     9 | US-06     | Switches & Breakers                             | Future          |
-|    10 | US-07     | Wire Gauges & Thermal Burnout                   | Future          |
-|    11 | US-08     | DC-to-AC Inverter                               | Future          |
-|    12 | US-09     | AC Loads & Domain Faults                        | Future          |
-|    13 | US-10     | Solar Panels & MPPT Charge Controller           | Future          |
-|    14 | UX-01     | Collapsible Components Panel                    | Future          |
-|    15 | UX-02     | Improved Wire Endpoint Reconnection UX          | Future          |
-|    16 | UX-03     | Mobile & Touch Viewport Responsiveness          | Future          |
-|    17 | Story 1.1 | Core Load Behavior Modes (Constant R, P, I)     | Done (Sprint 2) |
-|    18 | Story 1.2 | Configurable Generic ("Blank") Load             | Done (Sprint 2) |
-|    19 | Story 1.4 | Type-Safe Load Factory Constructors             | Done (Sprint 2) |
-|    20 | Story 2.1 | MNA Component Stamp Interface                   | Done (Sprint 2) |
-|    21 | Story 2.2 | Iterative Newton-Raphson Solver Loop            | Done (Sprint 2) |
-|    22 | US-01     | Generic Canvas Cards                            | Done (Sprint 1) |
-|    23 | US-02     | DC Continuity                                   | Done (Sprint 1) |
-|    24 | US-03     | DC Ohm's Law                                    | Done (Sprint 1) |
-|    25 | US-05c    | Component Palette & Editing                     | Done (Sprint 1) |
-|    26 | US-07a    | Load Overvoltage & Thermal Burnout              | Done (Sprint 1) |
+|     1 | UX-01     | Collapsible Components Panel                    | Ready           |
+|     2 | UX-02     | Improved Wire Endpoint Reconnection UX          | Ready           |
+|     3 | UX-03     | Mobile & Touch Viewport Responsiveness          | Ready           |
+|     4 | UX-04     | App Version & Last Updated Timestamp            | Ready           |
+|     5 | Story 3.1 | Under-Voltage Dropout & Compliance Clamping     | Ready           |
+|     6 | Story 3.2 | Voltage Collapse / Overload Detection           | Ready           |
+|     7 | Story 3.3 | Realistic Load Thermal & Over-Voltage Physics   | Ready           |
+|     8 | Story 1.3 | Pre-Configured Component Presets                | Ready           |
+|     9 | US-04     | Local Save/Open (`.json` persistence)           | Ready           |
+|    10 | US-05     | Parallel Loads & Busbars                        | Ready           |
+|    11 | US-05a    | Load Equivalent Resistance Display              | Ready           |
+|    12 | US-05b    | Bank-Level Source Current & Impedance Follow-up | Ready           |
+|    13 | US-06     | Switches & Breakers                             | Future          |
+|    14 | US-07     | Wire Gauges & Thermal Burnout                   | Future          |
+|    15 | US-08     | DC-to-AC Inverter                               | Future          |
+|    16 | US-09     | AC Loads & Domain Faults                        | Future          |
+|    17 | US-10     | Solar Panels & MPPT Charge Controller           | Future          |
+|    18 | Story 1.1 | Core Load Behavior Modes (Constant R, P, I)     | Done (Sprint 2) |
+|    19 | Story 1.2 | Configurable Generic ("Blank") Load             | Done (Sprint 2) |
+|    20 | Story 1.4 | Type-Safe Load Factory Constructors             | Done (Sprint 2) |
+|    21 | Story 2.1 | MNA Component Stamp Interface                   | Done (Sprint 2) |
+|    22 | Story 2.2 | Iterative Newton-Raphson Solver Loop            | Done (Sprint 2) |
+|    23 | US-01     | Generic Canvas Cards                            | Done (Sprint 1) |
+|    24 | US-02     | DC Continuity                                   | Done (Sprint 1) |
+|    25 | US-03     | DC Ohm's Law                                    | Done (Sprint 1) |
+|    26 | US-05c    | Component Palette & Editing                     | Done (Sprint 1) |
+|    27 | US-07a    | Load Overvoltage & Thermal Burnout              | Done (Sprint 1) |
 
 ---
 
@@ -196,3 +197,12 @@ As a user, I want larger/clearer terminal hit targets so moving the ends of exis
 #### UX-03: Mobile & Touch Viewport Responsiveness
 
 As a user, I want touch-friendly drag, pan, and card controls so the simulator is usable on mobile and tablet screens.
+
+#### UX-04: App Version & Last Updated Timestamp
+
+As a user, I want to see the current application version and the date/time it was last updated on the webpage, so that I can verify I am viewing the latest deployed build.
+
+- **Acceptance Criteria:**
+  - Displays the app version (synced from `package.json`) and formatted last-updated date and time in a subtle, non-intrusive area of the UI (such as the top bar or bottom corner).
+  - Timestamp updates automatically during `npm run build` / `npm run dev` (via `esbuild` `define` injection) without requiring manual edits before each commit.
+  - Unit/build check confirms the version and timestamp render cleanly without breaking offline or serverless execution.

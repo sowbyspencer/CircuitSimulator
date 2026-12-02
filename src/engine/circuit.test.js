@@ -574,4 +574,37 @@ describe("Sprint 2 (T-2.4): Iterative Newton-Raphson Solver & Non-Linear Loads (
     assert.equal(result.loadVolts["i-series"], 16);
     assert.equal(result.sourceAmps["src-24"], 9);
   });
+
+  it("returns 0A and 0V when a ConstantCurrent load has only one wire connected (open circuit)", () => {
+    const src = { id: "src-1", type: "dcSource", data: { volts: 12 } };
+    const iLoad = {
+      id: "iload-1",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantCurrent, targetAmps: 10 },
+    };
+    const edges = [{ id: "e1", source: "src-1", sourceHandle: "pos", target: "iload-1", targetHandle: "pos" }];
+
+    const result = solveDcCircuit([src, iLoad], edges);
+    assert.equal(result.loadVolts["iload-1"], 0);
+    assert.equal(result.loadAmps["iload-1"], 0);
+    assert.equal(result.sourceAmps["src-1"], 0);
+    assert.equal(result.sourceInputAmps["src-1"], 0);
+    assert.equal(result.edgeAmps["e1"], 0);
+  });
+
+  it("returns 0A and 0V when a ConstantPower load has only one wire connected (prevents false overvoltage burnout)", () => {
+    const src = { id: "src-1", type: "dcSource", data: { volts: 12 } };
+    const pLoad = {
+      id: "pload-1",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantPower, targetWatts: 120, nominalVolts: 12 },
+    };
+    const edges = [{ id: "e1", source: "src-1", sourceHandle: "pos", target: "pload-1", targetHandle: "pos" }];
+
+    const result = solveDcCircuit([src, pLoad], edges);
+    assert.equal(result.loadVolts["pload-1"], 0);
+    assert.equal(result.loadAmps["pload-1"], 0);
+    assert.equal(result.sourceAmps["src-1"], 0);
+    assert.equal(result.edgeAmps["e1"], 0);
+  });
 });

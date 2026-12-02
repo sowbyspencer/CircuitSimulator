@@ -32962,6 +32962,57 @@
     }
     return M.map((row) => row.at(n));
   }
+  function findClosedLoopLoads(netCount, sources, loads, handleToNet) {
+    const netAdj = Array.from({ length: netCount }, () => []);
+    let branchId = 0;
+    for (const src of sources) {
+      const u = handleToNet.get(`${src.id}:pos`);
+      const v = handleToNet.get(`${src.id}:neg`);
+      if (u === v) continue;
+      const id2 = branchId++;
+      netAdj[u].push({ to: v, branchId: id2 });
+      netAdj[v].push({ to: u, branchId: id2 });
+    }
+    const loadBranches = [];
+    for (const load of loads) {
+      const u = handleToNet.get(`${load.id}:pos`);
+      const v = handleToNet.get(`${load.id}:neg`);
+      if (u === v) continue;
+      const id2 = branchId++;
+      netAdj[u].push({ to: v, branchId: id2 });
+      netAdj[v].push({ to: u, branchId: id2 });
+      loadBranches.push({ loadId: load.id, branchId: id2 });
+    }
+    const tin = Array(netCount).fill(-1);
+    const low = Array(netCount).fill(-1);
+    const bridges = /* @__PURE__ */ new Set();
+    let timer2 = 0;
+    function dfs(u, parentBranchId) {
+      tin[u] = low[u] = timer2++;
+      for (const { to: to2, branchId: bId } of netAdj[u]) {
+        if (bId === parentBranchId) continue;
+        if (tin[to2] !== -1) {
+          low[u] = Math.min(low[u], tin[to2]);
+        } else {
+          dfs(to2, bId);
+          low[u] = Math.min(low[u], low[to2]);
+          if (low[to2] > tin[u]) {
+            bridges.add(bId);
+          }
+        }
+      }
+    }
+    for (let i = 0; netCount > i; i++) {
+      if (tin[i] === -1) dfs(i, -1);
+    }
+    const activeLoadIds = /* @__PURE__ */ new Set();
+    for (const { loadId, branchId: bId } of loadBranches) {
+      if (!bridges.has(bId)) {
+        activeLoadIds.add(loadId);
+      }
+    }
+    return activeLoadIds;
+  }
   function solveSingleDcCircuit(nodes, edges) {
     const loadAmps = {};
     const loadVolts = {};
@@ -33082,8 +33133,10 @@
         hasShortCircuit: true
       };
     }
+    const activeLoadIds = findClosedLoopLoads(netCount, sources, loads, handleToNet);
     const loadModels = /* @__PURE__ */ new Map();
     for (const load of loads) {
+      if (!activeLoadIds.has(load.id)) continue;
       const p = handleToNet.get(`${load.id}:pos`);
       const n = handleToNet.get(`${load.id}:neg`);
       const model = createLoadModel(load, p, n, sourceNets, idealVolts);

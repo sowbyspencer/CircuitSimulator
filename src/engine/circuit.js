@@ -61,6 +61,67 @@ function solveLinearSystem(A, b) {
   return M.map((row) => row.at(n));
 }
 
+function findClosedLoopLoads(netCount, sources, loads, handleToNet) {
+  // Build undirected multigraph of electrical nets connected by sources and loads.
+  // Any load edge that is a bridge (cut-edge) cannot be part of a closed current loop.
+  const netAdj = Array.from({ length: netCount }, () => []);
+  let branchId = 0;
+
+  for (const src of sources) {
+    const u = handleToNet.get(`${src.id}:pos`);
+    const v = handleToNet.get(`${src.id}:neg`);
+    if (u === v) continue;
+    const id = branchId++;
+    netAdj[u].push({ to: v, branchId: id });
+    netAdj[v].push({ to: u, branchId: id });
+  }
+
+  const loadBranches = [];
+  for (const load of loads) {
+    const u = handleToNet.get(`${load.id}:pos`);
+    const v = handleToNet.get(`${load.id}:neg`);
+    if (u === v) continue;
+    const id = branchId++;
+    netAdj[u].push({ to: v, branchId: id });
+    netAdj[v].push({ to: u, branchId: id });
+    loadBranches.push({ loadId: load.id, branchId: id });
+  }
+
+  // Tarjan's bridge-finding algorithm on the net multigraph
+  const tin = Array(netCount).fill(-1);
+  const low = Array(netCount).fill(-1);
+  const bridges = new Set();
+  let timer = 0;
+
+  function dfs(u, parentBranchId) {
+    tin[u] = low[u] = timer++;
+    for (const { to, branchId: bId } of netAdj[u]) {
+      if (bId === parentBranchId) continue;
+      if (tin[to] !== -1) {
+        low[u] = Math.min(low[u], tin[to]);
+      } else {
+        dfs(to, bId);
+        low[u] = Math.min(low[u], low[to]);
+        if (low[to] > tin[u]) {
+          bridges.add(bId);
+        }
+      }
+    }
+  }
+
+  for (let i = 0; netCount > i; i++) {
+    if (tin[i] === -1) dfs(i, -1);
+  }
+
+  const activeLoadIds = new Set();
+  for (const { loadId, branchId: bId } of loadBranches) {
+    if (!bridges.has(bId)) {
+      activeLoadIds.add(loadId);
+    }
+  }
+  return activeLoadIds;
+}
+
 function solveSingleDcCircuit(nodes, edges) {
   const loadAmps = {};
   const loadVolts = {};
@@ -200,9 +261,11 @@ function solveSingleDcCircuit(nodes, edges) {
     };
   }
 
-  // 3. Build domain Load models & initialize node voltages for Newton-Raphson
+  // 3. Build domain Load models (only for loads in closed loops) & initialize node voltages
+  const activeLoadIds = findClosedLoopLoads(netCount, sources, loads, handleToNet);
   const loadModels = new Map();
   for (const load of loads) {
+    if (!activeLoadIds.has(load.id)) continue;
     const p = handleToNet.get(`${load.id}:pos`);
     const n = handleToNet.get(`${load.id}:neg`);
     const model = createLoadModel(load, p, n, sourceNets, idealVolts);
