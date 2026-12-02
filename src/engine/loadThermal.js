@@ -11,12 +11,11 @@ export function stepLoadThermal(load, inputVolts, dt) {
     };
   }
 
-  const ratedVolts = data.nominalVolts ?? 12;
+  const ratedVolts = typeof data.nominalVolts === "number" ? data.nominalVolts : 0;
   const currentTemp = data.temp ?? AMBIENT_TEMP;
 
   if (ratedVolts > 0 && inputVolts > ratedVolts * OVERVOLTAGE_TOLERANCE) {
     const ratio = inputVolts / ratedVolts;
-    // At 2x rated voltage (24V on 12V load), ratio^2 = 4 -> +85°C/sec -> burns out in ~1.5s
     const heatRate = ratio * ratio * 21.25;
     const nextTemp = currentTemp + heatRate * dt;
 
@@ -42,7 +41,6 @@ export function stepLoadThermal(load, inputVolts, dt) {
     };
   }
 
-  // Safe voltage: clear overvoltage warning and cool down toward ambient
   const cooledTemp = Math.max(AMBIENT_TEMP, currentTemp - 40 * dt);
   return {
     ...load,

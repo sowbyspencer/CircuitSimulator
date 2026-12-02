@@ -6,35 +6,34 @@ Build a serverless, browser-based electrical system simulator that lets users vi
 
 ---
 
-## Ordered Product Backlog
-
-| Order | ID        | Product Backlog Item                            | Status              |
-| ----: | --------- | ----------------------------------------------- | ------------------- |
-|     1 | Story 1.1 | Core Load Behavior Modes (Constant R, P, I)     | Selected (Sprint 2) |
-|     2 | Story 1.2 | Configurable Generic ("Blank") Load             | Selected (Sprint 2) |
-|     3 | Story 1.4 | Type-Safe Load Factory Constructors             | Selected (Sprint 2) |
-|     4 | Story 2.1 | MNA Component Stamp Interface                   | Selected (Sprint 2) |
-|     5 | Story 2.2 | Iterative Newton-Raphson Solver Loop            | Selected (Sprint 2) |
-|     6 | Story 3.1 | Under-Voltage Dropout & Compliance Clamping     | Ready               |
-|     7 | Story 3.2 | Voltage Collapse / Overload Detection           | Ready               |
-|     8 | Story 1.3 | Pre-Configured Component Presets                | Ready               |
-|     9 | US-04     | Local Save/Open (`.json` persistence)           | Ready               |
-|    10 | US-05     | Parallel Loads & Busbars                        | Ready               |
-|    11 | US-05a    | Load Equivalent Resistance Display              | Ready               |
-|    12 | US-05b    | Bank-Level Source Current & Impedance Follow-up | Ready               |
-|    13 | US-06     | Switches & Breakers                             | Future              |
-|    14 | US-07     | Wire Gauges & Thermal Burnout                   | Future              |
-|    15 | US-08     | DC-to-AC Inverter                               | Future              |
-|    16 | US-09     | AC Loads & Domain Faults                        | Future              |
-|    17 | US-10     | Solar Panels & MPPT Charge Controller           | Future              |
-|    18 | UX-01     | Collapsible Components Panel                    | Future              |
-|    19 | UX-02     | Improved Wire Endpoint Reconnection UX          | Future              |
-|    20 | UX-03     | Mobile & Touch Viewport Responsiveness          | Future              |
-|    21 | US-01     | Generic Canvas Cards                            | Done (Sprint 1)     |
-|    22 | US-02     | DC Continuity                                   | Done (Sprint 1)     |
-|    23 | US-03     | DC Ohm's Law                                    | Done (Sprint 1)     |
-|    24 | US-05c    | Component Palette & Editing                     | Done (Sprint 1)     |
-|    25 | US-07a    | Load Overvoltage & Thermal Burnout              | Done (Sprint 1)     |
+| Order | ID        | Product Backlog Item                            | Status          |
+| ----: | --------- | ----------------------------------------------- | --------------- |
+|     1 | Story 3.1 | Under-Voltage Dropout & Compliance Clamping     | Ready           |
+|     2 | Story 3.2 | Voltage Collapse / Overload Detection           | Ready           |
+|     3 | Story 3.3 | Realistic Load Thermal & Over-Voltage Physics   | Ready           |
+|     4 | Story 1.3 | Pre-Configured Component Presets                | Ready           |
+|     5 | US-04     | Local Save/Open (`.json` persistence)           | Ready           |
+|     6 | US-05     | Parallel Loads & Busbars                        | Ready           |
+|     7 | US-05a    | Load Equivalent Resistance Display              | Ready           |
+|     8 | US-05b    | Bank-Level Source Current & Impedance Follow-up | Ready           |
+|     9 | US-06     | Switches & Breakers                             | Future          |
+|    10 | US-07     | Wire Gauges & Thermal Burnout                   | Future          |
+|    11 | US-08     | DC-to-AC Inverter                               | Future          |
+|    12 | US-09     | AC Loads & Domain Faults                        | Future          |
+|    13 | US-10     | Solar Panels & MPPT Charge Controller           | Future          |
+|    14 | UX-01     | Collapsible Components Panel                    | Future          |
+|    15 | UX-02     | Improved Wire Endpoint Reconnection UX          | Future          |
+|    16 | UX-03     | Mobile & Touch Viewport Responsiveness          | Future          |
+|    17 | Story 1.1 | Core Load Behavior Modes (Constant R, P, I)     | Done (Sprint 2) |
+|    18 | Story 1.2 | Configurable Generic ("Blank") Load             | Done (Sprint 2) |
+|    19 | Story 1.4 | Type-Safe Load Factory Constructors             | Done (Sprint 2) |
+|    20 | Story 2.1 | MNA Component Stamp Interface                   | Done (Sprint 2) |
+|    21 | Story 2.2 | Iterative Newton-Raphson Solver Loop            | Done (Sprint 2) |
+|    22 | US-01     | Generic Canvas Cards                            | Done (Sprint 1) |
+|    23 | US-02     | DC Continuity                                   | Done (Sprint 1) |
+|    24 | US-03     | DC Ohm's Law                                    | Done (Sprint 1) |
+|    25 | US-05c    | Component Palette & Editing                     | Done (Sprint 1) |
+|    26 | US-07a    | Load Overvoltage & Thermal Burnout              | Done (Sprint 1) |
 
 ---
 
@@ -128,6 +127,16 @@ As a user, I want the simulator to alert me if a constant-power load demands mor
   - Solver caps iterations at a configurable maximum (e.g., `maxIterations = 100`).
   - If convergence is not reached within `maxIterations`, the solver halts cleanly and flags a `VoltageCollapse` / `UnstableLoad` fault state on the circuit.
   - UI displays a clear warning indicator on the overloaded branch rather than freezing or displaying stale values.
+
+#### Story 3.3: Realistic Load Thermal & Over-Voltage Physics
+
+As a user, I want load heating and burnout to reflect real-world power dissipation ($P_{\text{live}} = V \cdot I$) and maximum voltage limits ($V_{\text{max}}$) across all three load modes, so that resistive, constant-power, and constant-current loads fail accurately under physical stress.
+
+- **Acceptance Criteria:**
+  - **Consistent `12V` Generic Defaults:** Generic loads default to values producing $10\,\text{A}$ and $120\,\text{W}$ at $12\,\text{V}$ across all three modes ($1.2\,\Omega$, $120\,\text{W}$, and $10\,\text{A}$) with a default continuous thermal rating ($P_{\text{max}} = 120\,\text{W}$) and dielectric/insulation ceiling ($V_{\text{max}} = 18\,\text{V}$).
+  - **Power-Based Thermal Overload ($P_{\text{live}} > P_{\text{max}}$):** Any load dissipating live electrical power above its thermal rating heats up proportionally to excess power dissipation until reaching $150^\circ\text{C}$ and burning open (`0A` / `🔥 BURNED OUT`), while shedding heat via Newton's law of cooling toward $25^\circ\text{C}$ when operating within limits.
+  - **Dielectric / Semiconductor Over-Voltage Breakdown ($V_{\text{in}} > V_{\text{max}}$):** Exceeding a load's maximum voltage ceiling triggers an immediate `⚠️ OVERVOLTAGE` warning and rapid breakdown regardless of whether live wattage is below $P_{\text{max}}$ (mirroring capacitor/MOSFET breakdown in regulated loads).
+  - **Backward Compatibility:** Legacy `nominalVolts`-rated loads continue to pass existing thermal burnout tests without regression.
 
 ---
 

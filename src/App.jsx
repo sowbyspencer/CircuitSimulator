@@ -23,7 +23,7 @@ const nodeTypes = {
 
 const initialNodes = [
   { id: 'src-1', type: 'dcSource', position: { x: 100, y: 150 }, data: { volts: 12 } },
-  { id: 'load-1', type: 'dcLoad', position: { x: 420, y: 150 }, data: { nominalVolts: 12, watts: 120, temp: 25, burned: false } },
+  { id: 'load-1', type: 'dcLoad', position: { x: 420, y: 150 }, data: { mode: 'ConstantResistance', ohms: 1.2, targetWatts: 120, targetAmps: 10, nominalVolts: 12, temp: 25, burned: false } },
 ];
 
 const initialEdges = [];
@@ -244,7 +244,7 @@ export default function App() {
           </span>
           {[
             ['dcSource', 'DC Source', '12V source'],
-            ['dcLoad', 'DC Load', '12V / 120W load'],
+            ['dcLoad', 'DC Load', '1.2Ω / 120W / 10A load'],
           ].map(([type, label, detail]) => (
             <div
               key={type}

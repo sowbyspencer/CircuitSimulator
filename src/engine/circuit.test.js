@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { solveDcCircuit } from "./circuit.js";
+import { LoadMode } from "./load.js";
 
 describe("Sprint 1: Generic DC Circuit Solver", () => {
   const source = { id: "src-1", type: "dcSource", data: { volts: 12 } };
@@ -411,5 +412,166 @@ describe("Sprint 1: Generic DC Circuit Solver", () => {
     assert.equal(result.loadAmps["load-burned"], 0);
     assert.equal(result.sourceAmps["src-24"], 0);
     assert.equal(result.edgeAmps["e1"], 0);
+  });
+});
+
+describe("Sprint 2 (T-2.4): Iterative Newton-Raphson Solver & Non-Linear Loads (Story 2.2)", () => {
+  it("solves a ConstantPower load in parallel across 12V and halves current when source increases to 24V", () => {
+    const pLoad = {
+      id: "pload-1",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantPower, targetWatts: 120, minVolts: 8 },
+    };
+    const edges = [
+      { id: "e1", source: "src-1", sourceHandle: "pos", target: "pload-1", targetHandle: "pos" },
+      { id: "e2", source: "src-1", sourceHandle: "neg", target: "pload-1", targetHandle: "neg" },
+    ];
+
+    // At 12V: 120W / 12V = 10A
+    const at12 = solveDcCircuit([{ id: "src-1", type: "dcSource", data: { volts: 12 } }, pLoad], edges);
+    assert.equal(at12.loadVolts["pload-1"], 12);
+    assert.equal(at12.loadAmps["pload-1"], 10);
+    assert.equal(at12.sourceAmps["src-1"], 10);
+
+    // At 24V: 120W / 24V = 5A (unlike a resistive load which would surge to 20A)
+    const at24 = solveDcCircuit([{ id: "src-1", type: "dcSource", data: { volts: 24 } }, pLoad], edges);
+    assert.equal(at24.loadVolts["pload-1"], 24);
+    assert.equal(at24.loadAmps["pload-1"], 5);
+    assert.equal(at24.sourceAmps["src-1"], 5);
+  });
+
+  it("solves a ConstantCurrent load maintaining fixed current across changing supply voltages", () => {
+    const iLoad = {
+      id: "iload-1",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantCurrent, targetAmps: 2.5 },
+    };
+    const edges = [
+      { id: "e1", source: "src-1", sourceHandle: "pos", target: "iload-1", targetHandle: "pos" },
+      { id: "e2", source: "src-1", sourceHandle: "neg", target: "iload-1", targetHandle: "neg" },
+    ];
+
+    const at12 = solveDcCircuit([{ id: "src-1", type: "dcSource", data: { volts: 12 } }, iLoad], edges);
+    assert.equal(at12.loadVolts["iload-1"], 12);
+    assert.equal(at12.loadAmps["iload-1"], 2.5);
+    assert.equal(at12.sourceAmps["src-1"], 2.5);
+
+    const at24 = solveDcCircuit([{ id: "src-1", type: "dcSource", data: { volts: 24 } }, iLoad], edges);
+    assert.equal(at24.loadVolts["iload-1"], 24);
+    assert.equal(at24.loadAmps["iload-1"], 2.5);
+    assert.equal(at24.sourceAmps["src-1"], 2.5);
+  });
+
+  it("solves a series circuit with a ConstantResistance dropper and a ConstantPower load", () => {
+    // 24V source -> 2 ohm resistor in series with 64W ConstantPower load
+    // KVL: 24 - 2*I - (64/I) = 0  =>  2*I^2 - 24*I + 64 = 0  =>  I^2 - 12*I + 32 = 0
+    // Two roots: I = 4A (V_load = 16V, stable high-voltage root) and I = 8A (V_load = 8V, unstable collapse root)
+    // Newton-Raphson initialized near source voltage converges to the physical stable operating point:
+    // I = 4A, V_resistor = 8V, V_pload = 16V
+    const src24 = { id: "src-24", type: "dcSource", data: { volts: 24 } };
+    const rSeries = {
+      id: "r-series",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantResistance, ohms: 2 },
+    };
+    const pSeries = {
+      id: "p-series",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantPower, targetWatts: 64, minVolts: 5 },
+    };
+    const edges = [
+      { id: "e1", source: "src-24", sourceHandle: "pos", target: "r-series", targetHandle: "pos" },
+      { id: "e2", source: "r-series", sourceHandle: "neg", target: "p-series", targetHandle: "pos" },
+      { id: "e3", source: "p-series", sourceHandle: "neg", target: "src-24", targetHandle: "neg" },
+    ];
+
+    const result = solveDcCircuit([src24, rSeries, pSeries], edges);
+
+    assert.equal(result.loadVolts["r-series"], 8);
+    assert.equal(result.loadAmps["r-series"], 4);
+    assert.equal(result.loadVolts["p-series"], 16);
+    assert.equal(result.loadAmps["p-series"], 4);
+    assert.equal(result.sourceAmps["src-24"], 4);
+    assert.equal(result.edgeAmps["e2"], 4);
+  });
+
+  it("solves a series circuit with a ConstantResistance load and a ConstantCurrent load", () => {
+    // 24V source -> 3 ohm resistor in series with 2A ConstantCurrent load
+    // Loop current is fixed at 2A -> V_resistor = 2A * 3 ohm = 6V -> V_iload = 24V - 6V = 18V
+    const src24 = { id: "src-24", type: "dcSource", data: { volts: 24 } };
+    const rSeries = {
+      id: "r-series",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantResistance, ohms: 3 },
+    };
+    const iSeries = {
+      id: "i-series",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantCurrent, targetAmps: 2 },
+    };
+    const edges = [
+      { id: "e1", source: "src-24", sourceHandle: "pos", target: "r-series", targetHandle: "pos" },
+      { id: "e2", source: "r-series", sourceHandle: "neg", target: "i-series", targetHandle: "pos" },
+      { id: "e3", source: "i-series", sourceHandle: "neg", target: "src-24", targetHandle: "neg" },
+    ];
+
+    const result = solveDcCircuit([src24, rSeries, iSeries], edges);
+
+    assert.equal(result.loadVolts["r-series"], 6);
+    assert.equal(result.loadAmps["r-series"], 2);
+    assert.equal(result.loadVolts["i-series"], 18);
+    assert.equal(result.loadAmps["i-series"], 2);
+    assert.equal(result.sourceAmps["src-24"], 2);
+  });
+
+  it("solves mixed parallel & series branches combining ConstantResistance, ConstantPower, and ConstantCurrent loads", () => {
+    // 24V bus feeding:
+    // Branch 1 (parallel across 24V): ConstantPower 96W -> 4A at 24V
+    // Branch 2 (parallel across 24V): ConstantCurrent 3A -> 3A at 24V
+    // Branch 3 (series pair across 24V): 4 ohm resistor + 2A ConstantCurrent -> 2A (8V across R, 16V across I)
+    // Total source current = 4A + 3A + 2A = 9A
+    const src24 = { id: "src-24", type: "dcSource", data: { volts: 24 } };
+    const pBranch = {
+      id: "p-branch",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantPower, targetWatts: 96, minVolts: 8 },
+    };
+    const iBranch = {
+      id: "i-branch",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantCurrent, targetAmps: 3 },
+    };
+    const rSeries = {
+      id: "r-series",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantResistance, ohms: 4 },
+    };
+    const iSeries = {
+      id: "i-series",
+      type: "dcLoad",
+      data: { mode: LoadMode.ConstantCurrent, targetAmps: 2 },
+    };
+
+    const edges = [
+      { id: "e1", source: "src-24", sourceHandle: "pos", target: "p-branch", targetHandle: "pos" },
+      { id: "e2", source: "src-24", sourceHandle: "neg", target: "p-branch", targetHandle: "neg" },
+      { id: "e3", source: "src-24", sourceHandle: "pos", target: "i-branch", targetHandle: "pos" },
+      { id: "e4", source: "src-24", sourceHandle: "neg", target: "i-branch", targetHandle: "neg" },
+      { id: "e5", source: "src-24", sourceHandle: "pos", target: "r-series", targetHandle: "pos" },
+      { id: "e6", source: "r-series", sourceHandle: "neg", target: "i-series", targetHandle: "pos" },
+      { id: "e7", source: "i-series", sourceHandle: "neg", target: "src-24", targetHandle: "neg" },
+    ];
+
+    const result = solveDcCircuit([src24, pBranch, iBranch, rSeries, iSeries], edges);
+
+    assert.equal(result.loadAmps["p-branch"], 4);
+    assert.equal(result.loadVolts["p-branch"], 24);
+    assert.equal(result.loadAmps["i-branch"], 3);
+    assert.equal(result.loadVolts["i-branch"], 24);
+    assert.equal(result.loadAmps["r-series"], 2);
+    assert.equal(result.loadVolts["r-series"], 8);
+    assert.equal(result.loadAmps["i-series"], 2);
+    assert.equal(result.loadVolts["i-series"], 16);
+    assert.equal(result.sourceAmps["src-24"], 9);
   });
 });

@@ -32782,7 +32782,161 @@
   }
   var Eo = (0, import_react2.memo)(To);
 
+  // src/engine/load.js
+  var INTERNAL = /* @__PURE__ */ Symbol("LoadInternal");
+  var LoadMode = Object.freeze({
+    ConstantResistance: "ConstantResistance",
+    ConstantPower: "ConstantPower",
+    ConstantCurrent: "ConstantCurrent"
+  });
+  function assertPositive(value2, name) {
+    if (typeof value2 !== "number" || !Number.isFinite(value2) || value2 <= 0) {
+      throw new RangeError(`${name} must be a positive finite number`);
+    }
+  }
+  var Load = class _Load {
+    constructor(token, config) {
+      if (token !== INTERNAL) {
+        throw new TypeError(
+          "Load cannot be instantiated directly. Use Load.fromOhms(), Load.fromRatedWatts(), Load.fromRatedAmps(), Load.constantPower(), or Load.constantCurrent()."
+        );
+      }
+      this.mode = config.mode;
+      this.ohms = config.ohms ?? null;
+      this.targetWatts = config.targetWatts ?? null;
+      this.minVolts = config.minVolts ?? null;
+      this.targetAmps = config.targetAmps ?? null;
+      Object.freeze(this);
+    }
+    static fromOhms(ohms) {
+      assertPositive(ohms, "ohms");
+      return new _Load(INTERNAL, {
+        mode: LoadMode.ConstantResistance,
+        ohms
+      });
+    }
+    static fromRatedWatts(ratedWatts, ratedVolts) {
+      assertPositive(ratedWatts, "ratedWatts");
+      assertPositive(ratedVolts, "ratedVolts");
+      return new _Load(INTERNAL, {
+        mode: LoadMode.ConstantResistance,
+        ohms: ratedVolts * ratedVolts / ratedWatts
+      });
+    }
+    static fromRatedAmps(ratedAmps, ratedVolts) {
+      assertPositive(ratedAmps, "ratedAmps");
+      assertPositive(ratedVolts, "ratedVolts");
+      return new _Load(INTERNAL, {
+        mode: LoadMode.ConstantResistance,
+        ohms: ratedVolts / ratedAmps
+      });
+    }
+    static constantPower(watts, minVolts = 0) {
+      assertPositive(watts, "watts");
+      if (typeof minVolts !== "number" || !Number.isFinite(minVolts) || 0 > minVolts) {
+        throw new RangeError("minVolts must be a non-negative finite number");
+      }
+      return new _Load(INTERNAL, {
+        mode: LoadMode.ConstantPower,
+        targetWatts: watts,
+        minVolts
+      });
+    }
+    static constantCurrent(amps) {
+      assertPositive(amps, "amps");
+      return new _Load(INTERNAL, {
+        mode: LoadMode.ConstantCurrent,
+        targetAmps: amps
+      });
+    }
+    evaluate(volts) {
+      const v = Math.abs(volts);
+      if (this.mode === LoadMode.ConstantResistance) {
+        if (0 >= v) {
+          return { amps: 0, watts: 0, effectiveOhms: this.ohms };
+        }
+        const amps = v / this.ohms;
+        return {
+          amps,
+          watts: v * amps,
+          effectiveOhms: this.ohms
+        };
+      }
+      if (this.mode === LoadMode.ConstantPower) {
+        if (0 >= v) {
+          return { amps: 0, watts: 0, effectiveOhms: 0 };
+        }
+        const amps = this.targetWatts / v;
+        return {
+          amps,
+          watts: this.targetWatts,
+          effectiveOhms: v * v / this.targetWatts
+        };
+      }
+      if (this.mode === LoadMode.ConstantCurrent) {
+        if (0 >= v) {
+          return { amps: 0, watts: 0, effectiveOhms: 0 };
+        }
+        return {
+          amps: this.targetAmps,
+          watts: v * this.targetAmps,
+          effectiveOhms: v / this.targetAmps
+        };
+      }
+      throw new Error(`Unsupported load mode: ${this.mode}`);
+    }
+    stamp(voltage) {
+      if (this.mode === LoadMode.ConstantResistance) {
+        return { gEq: 1 / this.ohms, iEq: 0 };
+      }
+      const sign = 0 > voltage ? -1 : 1;
+      const vAbs = Math.abs(voltage);
+      if (this.mode === LoadMode.ConstantCurrent) {
+        if (1e-9 > vAbs) {
+          return { gEq: 0, iEq: 0 };
+        }
+        return { gEq: 0, iEq: sign * this.targetAmps };
+      }
+      if (this.mode === LoadMode.ConstantPower) {
+        const vFloor = Math.max(vAbs, this.minVolts > 0 ? this.minVolts : 1e-3);
+        if (vFloor > vAbs) {
+          const rOff = vFloor * vFloor / this.targetWatts;
+          return { gEq: 1 / rOff, iEq: 0 };
+        }
+        const gEq = -this.targetWatts / (vAbs * vAbs);
+        const iEq = sign * (2 * this.targetWatts / vAbs);
+        return { gEq, iEq };
+      }
+      throw new Error(`Unsupported load mode: ${this.mode}`);
+    }
+  };
+
   // src/engine/circuit.js
+  function createLoadModel(load, p, n, sourceNets, idealVolts) {
+    const data = load.data || {};
+    if (data.burned || p === n) return null;
+    const mode = data.mode ?? LoadMode.ConstantResistance;
+    if (mode === LoadMode.ConstantPower) {
+      const watts2 = data.targetWatts ?? data.watts ?? 0;
+      if (0 >= watts2) return null;
+      const minVolts = typeof data.minVolts === "number" && data.minVolts >= 0 ? data.minVolts : 0;
+      return Load.constantPower(watts2, minVolts);
+    }
+    if (mode === LoadMode.ConstantCurrent) {
+      const amps = data.targetAmps ?? data.amps ?? 0;
+      if (0 >= amps) return null;
+      return Load.constantCurrent(amps);
+    }
+    if (typeof data.ohms === "number" && data.ohms > 0) {
+      return Load.fromOhms(data.ohms);
+    }
+    const watts = data.watts ?? 0;
+    if (0 >= watts) return null;
+    const hasExplicitNominal = typeof data.nominalVolts === "number" && data.nominalVolts > 0;
+    const directBusVolts = sourceNets.has(p) && sourceNets.has(n) ? Math.abs(idealVolts.get(p) - idealVolts.get(n)) : 0;
+    const vRef = hasExplicitNominal ? data.nominalVolts : directBusVolts > 0 ? directBusVolts : 12;
+    return Load.fromRatedWatts(watts, vRef);
+  }
   function solveLinearSystem(A2, b) {
     const n = b.length;
     const M = A2.map((row, i) => [...row, b.at(i)]);
@@ -32865,7 +33019,6 @@
     const idealVolts = /* @__PURE__ */ new Map();
     const sourceNets = /* @__PURE__ */ new Set();
     let hasShortCircuit = false;
-    const loadResistances = /* @__PURE__ */ new Map();
     for (const s of sources) {
       const negNet = handleToNet.get(`${s.id}:neg`);
       if (idealVolts.has(negNet)) continue;
@@ -32929,62 +33082,101 @@
         hasShortCircuit: true
       };
     }
-    const size = netCount + sources.length;
-    const G = Array.from({ length: size }, () => Array(size).fill(0));
-    const I = Array(size).fill(0);
-    for (let i = 0; i < netCount; i++) {
-      G[i][i] += 1e-9;
-    }
-    sources.forEach((src, idx) => {
-      const p = handleToNet.get(`${src.id}:pos`);
-      const n = handleToNet.get(`${src.id}:neg`);
-      const vIdx = netCount + idx;
-      G[p][vIdx] += 1;
-      G[n][vIdx] -= 1;
-      G[vIdx][p] += 1;
-      G[vIdx][n] -= 1;
-      G[vIdx][vIdx] -= 1e-6;
-      I[vIdx] = src.data.volts || 0;
-    });
+    const loadModels = /* @__PURE__ */ new Map();
     for (const load of loads) {
-      if (load.data.burned) continue;
       const p = handleToNet.get(`${load.id}:pos`);
       const n = handleToNet.get(`${load.id}:neg`);
-      if (p === n || !load.data.watts || load.data.watts <= 0) continue;
-      const hasExplicitNominal = typeof load.data.nominalVolts === "number" && load.data.nominalVolts > 0;
-      const directBusVolts = sourceNets.has(p) && sourceNets.has(n) ? Math.abs(idealVolts.get(p) - idealVolts.get(n)) : 0;
-      const vRef = hasExplicitNominal ? load.data.nominalVolts : directBusVolts > 0 ? directBusVolts : 12;
-      const R = vRef * vRef / load.data.watts;
-      const g = 1 / R;
-      G[p][p] += g;
-      G[n][n] += g;
-      G[p][n] -= g;
-      G[n][p] -= g;
-      loadResistances.set(load.id, R);
+      const model = createLoadModel(load, p, n, sourceNets, idealVolts);
+      if (model) loadModels.set(load.id, model);
     }
-    const solution = solveLinearSystem(G, I);
-    const netV = solution.slice(0, netCount);
+    let maxIdealV = 0;
+    for (const v of idealVolts.values()) {
+      if (Math.abs(v) > maxIdealV) maxIdealV = Math.abs(v);
+    }
+    const initialFloatingV = maxIdealV > 0 ? maxIdealV * 0.5 : 0;
+    let netV = Array.from({ length: netCount }, (_, netId) => idealVolts.has(netId) ? idealVolts.get(netId) : initialFloatingV);
+    const size = netCount + sources.length;
+    let finalSolution = Array(size).fill(0);
+    for (let iter = 0; 100 > iter; iter++) {
+      const G = Array.from({ length: size }, () => Array(size).fill(0));
+      const I = Array(size).fill(0);
+      for (let i = 0; netCount > i; i++) G[i][i] += 1e-9;
+      sources.forEach((src, idx) => {
+        const p = handleToNet.get(`${src.id}:pos`);
+        const n = handleToNet.get(`${src.id}:neg`);
+        const vIdx = netCount + idx;
+        G[p][vIdx] += 1;
+        G[n][vIdx] -= 1;
+        G[vIdx][p] += 1;
+        G[vIdx][n] -= 1;
+        G[vIdx][vIdx] -= 1e-6;
+        I[vIdx] = src.data.volts || 0;
+      });
+      for (const load of loads) {
+        const model = loadModels.get(load.id);
+        if (!model) continue;
+        const p = handleToNet.get(`${load.id}:pos`);
+        const n = handleToNet.get(`${load.id}:neg`);
+        const { gEq, iEq } = model.stamp(netV.at(p) - netV.at(n));
+        G[p][p] += gEq;
+        G[n][n] += gEq;
+        G[p][n] -= gEq;
+        G[n][p] -= gEq;
+        I[p] -= iEq;
+        I[n] += iEq;
+      }
+      const candidate = solveLinearSystem(G, I);
+      finalSolution = candidate;
+      let maxDeltaV = 0;
+      const nextNetV = netV.map((vOld, idx) => {
+        const rawDelta = candidate.at(idx) - vOld;
+        if (Math.abs(rawDelta) > maxDeltaV) maxDeltaV = Math.abs(rawDelta);
+        const dampedDelta = Math.max(-5, Math.min(5, rawDelta));
+        return vOld + dampedDelta;
+      });
+      const kclResidual = Array(netCount).fill(0);
+      for (const load of loads) {
+        const model = loadModels.get(load.id);
+        if (!model) continue;
+        const p = handleToNet.get(`${load.id}:pos`);
+        const n = handleToNet.get(`${load.id}:neg`);
+        const vDiff = nextNetV.at(p) - nextNetV.at(n);
+        const { gEq, iEq } = model.stamp(vDiff);
+        const actualCurrent = gEq * vDiff + iEq;
+        kclResidual[p] += actualCurrent;
+        kclResidual[n] -= actualCurrent;
+      }
+      let maxKclError = 0;
+      for (let netId = 0; netCount > netId; netId++) {
+        if (sourceNets.has(netId)) continue;
+        if (Math.abs(kclResidual[netId]) > maxKclError) {
+          maxKclError = Math.abs(kclResidual[netId]);
+        }
+      }
+      netV = nextNetV;
+      if (1e-6 >= maxDeltaV && 1e-9 >= maxKclError) break;
+    }
     const handleCurrent = /* @__PURE__ */ new Map();
     for (const h of allHandles) handleCurrent.set(h, 0);
     sources.forEach((src, idx) => {
-      const signedOutput = Math.round(-solution.at(netCount + idx) * 1e3) / 1e3;
+      const signedOutput = Math.round(-finalSolution.at(netCount + idx) * 1e3) / 1e3;
       sourceAmps[src.id] = Math.max(0, signedOutput);
       sourceInputAmps[src.id] = Math.max(0, -signedOutput);
       handleCurrent.set(`${src.id}:pos`, handleCurrent.get(`${src.id}:pos`) + signedOutput);
       handleCurrent.set(`${src.id}:neg`, handleCurrent.get(`${src.id}:neg`) - signedOutput);
     });
     for (const load of loads) {
+      const model = loadModels.get(load.id);
+      if (!model) continue;
       const p = handleToNet.get(`${load.id}:pos`);
       const n = handleToNet.get(`${load.id}:neg`);
-      const R = loadResistances.get(load.id);
-      if (!R) continue;
       const signedVDiff = netV.at(p) - netV.at(n);
       const absVDiff = Math.abs(signedVDiff);
-      if (absVDiff <= 1e-4) continue;
-      const signedAmps = Math.round(signedVDiff / R * 1e3) / 1e3;
-      const absAmps = Math.abs(signedAmps);
+      if (1e-4 >= absVDiff) continue;
+      const { gEq, iEq } = model.stamp(signedVDiff);
+      const signedAmps = Math.round((gEq * signedVDiff + iEq) * 1e3) / 1e3;
       loadVolts[load.id] = Math.round(absVDiff * 1e3) / 1e3;
-      loadAmps[load.id] = absAmps;
+      loadAmps[load.id] = Math.abs(signedAmps);
       handleCurrent.set(`${load.id}:pos`, handleCurrent.get(`${load.id}:pos`) - signedAmps);
       handleCurrent.set(`${load.id}:neg`, handleCurrent.get(`${load.id}:neg`) + signedAmps);
     }
@@ -33112,7 +33304,7 @@
         data: { ...data, overvoltage: false, temp: data.temp ?? BURNOUT_TEMP }
       };
     }
-    const ratedVolts = data.nominalVolts ?? 12;
+    const ratedVolts = typeof data.nominalVolts === "number" ? data.nominalVolts : 0;
     const currentTemp = data.temp ?? AMBIENT_TEMP;
     if (ratedVolts > 0 && inputVolts > ratedVolts * OVERVOLTAGE_TOLERANCE) {
       const ratio = inputVolts / ratedVolts;
@@ -33179,13 +33371,26 @@
       id: id2,
       type,
       position,
-      data: type === "dcSource" ? { volts: 12 } : { nominalVolts: 12, watts: 120 }
+      data: type === "dcSource" ? { volts: 12 } : {
+        mode: LoadMode.ConstantResistance,
+        ohms: 1.2,
+        targetWatts: 120,
+        targetAmps: 10,
+        nominalVolts: 12
+      }
+    };
+  }
+  function switchLoadMode(data, nextMode) {
+    return {
+      ...data,
+      mode: nextMode,
+      ohms: typeof data.ohms === "number" && data.ohms > 0 ? data.ohms : 1.2,
+      targetWatts: typeof data.targetWatts === "number" && data.targetWatts > 0 ? data.targetWatts : 120,
+      targetAmps: typeof data.targetAmps === "number" && data.targetAmps > 0 ? data.targetAmps : 10
     };
   }
   function updateNodeData(nodes, nodeId, patch) {
-    return nodes.map(
-      (node) => node.id === nodeId ? { ...node, data: { ...node.data, ...patch } } : node
-    );
+    return nodes.map((node) => node.id === nodeId ? { ...node, data: { ...node.data, ...patch } } : node);
   }
   function deleteNodeAndEdges(nodes, edges, nodeId) {
     return {
@@ -33254,14 +33459,34 @@
 
   // src/components/DcLoadNode.jsx
   var import_react5 = __toESM(require_react(), 1);
+  var MODE_OPTIONS = [
+    { mode: LoadMode.ConstantResistance, badge: "\u03A9", label: "Constant Resistance", field: "ohms", unit: "\u03A9", step: "0.1", fallback: 1.2 },
+    { mode: LoadMode.ConstantPower, badge: "W", label: "Constant Power", field: "targetWatts", unit: "W", step: "1", fallback: 120 },
+    { mode: LoadMode.ConstantCurrent, badge: "A", label: "Constant Current", field: "targetAmps", unit: "A", step: "0.1", fallback: 10 }
+  ];
   function DcLoadNode({ data }) {
     const amps = data.amps ?? 0;
     const volts = data.volts ?? 0;
+    const liveWatts = volts * amps;
     const temp = data.temp ?? 25;
     const isOvervoltage = Boolean(data.overvoltage);
     const isBurned = Boolean(data.burned);
     const isActive = amps > 0 && !isBurned;
-    const update = (field) => (event) => data.onUpdate?.({ [field]: Number(event.target.value) || 0 });
+    const activeMode = data.mode ?? LoadMode.ConstantResistance;
+    const modeConfig = MODE_OPTIONS.find((opt) => opt.mode === activeMode) ?? MODE_OPTIONS[0];
+    const primaryValue = activeMode === LoadMode.ConstantResistance ? data.ohms ?? (data.watts > 0 ? (data.nominalVolts ?? 12) ** 2 / data.watts : 10) : data[modeConfig.field] ?? modeConfig.fallback;
+    const handleModeChange = (nextMode) => {
+      if (isBurned || nextMode === activeMode) return;
+      data.onUpdate?.(switchLoadMode(data, nextMode));
+    };
+    const updatePrimary = (event) => {
+      const val = Number(event.target.value) || 0;
+      if (activeMode === LoadMode.ConstantResistance) {
+        data.onUpdate?.({ mode: LoadMode.ConstantResistance, ohms: val });
+      } else {
+        data.onUpdate?.({ [modeConfig.field]: val });
+      }
+    };
     const handleRepair = () => data.onUpdate?.({ burned: false, overvoltage: false, temp: 25 });
     let borderColor = "#475569";
     if (isBurned) borderColor = "#7f1d1d";
@@ -33278,7 +33503,7 @@
           borderRadius: "8px",
           padding: "12px",
           position: "relative",
-          minWidth: "185px",
+          minWidth: "195px",
           fontFamily: "system-ui, sans-serif"
         }
       },
@@ -33293,6 +33518,46 @@
         "\xD7"
       ),
       /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontWeight: "bold", marginBottom: "8px", borderBottom: "1px solid #334155", paddingBottom: "4px" } }, "DC Load"),
+      /* @__PURE__ */ import_react5.default.createElement(
+        "div",
+        {
+          className: "nodrag",
+          style: {
+            display: "grid",
+            gridTemplateColumns: "repeat(3, 1fr)",
+            gap: "4px",
+            marginBottom: "8px",
+            background: "#0f172a",
+            padding: "3px",
+            borderRadius: "5px",
+            border: "1px solid #334155"
+          }
+        },
+        MODE_OPTIONS.map((opt) => {
+          const selected = opt.mode === activeMode;
+          return /* @__PURE__ */ import_react5.default.createElement(
+            "button",
+            {
+              key: opt.mode,
+              type: "button",
+              disabled: isBurned,
+              onClick: () => handleModeChange(opt.mode),
+              title: opt.label,
+              style: {
+                border: "none",
+                borderRadius: "4px",
+                padding: "3px 0",
+                fontSize: "12px",
+                fontWeight: "bold",
+                cursor: isBurned ? "not-allowed" : "pointer",
+                background: selected ? "#3b82f6" : "transparent",
+                color: selected ? "#ffffff" : "#94a3b8"
+              }
+            },
+            opt.badge
+          );
+        })
+      ),
       isBurned && /* @__PURE__ */ import_react5.default.createElement(
         "div",
         {
@@ -33348,35 +33613,22 @@
         Math.round(temp),
         "\xB0C)"
       ),
-      /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "14px", color: "#94a3b8" } }, "Watts:", " ", /* @__PURE__ */ import_react5.default.createElement(
+      /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "14px", color: "#94a3b8" } }, modeConfig.label, ":", " ", /* @__PURE__ */ import_react5.default.createElement(
         "input",
         {
           className: "nodrag",
           type: "number",
           min: "0",
-          step: "1",
+          step: modeConfig.step,
           disabled: isBurned,
-          value: data.watts,
-          onChange: update("watts"),
-          style: { width: "58px", color: "#f8fafc", background: "#334155", border: "1px solid #64748b", borderRadius: "3px" }
+          value: primaryValue,
+          onChange: updatePrimary,
+          style: { width: "60px", color: "#f8fafc", background: "#334155", border: "1px solid #64748b", borderRadius: "3px" }
         }
-      ), "W"),
-      /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "14px", color: "#94a3b8", marginTop: "4px" } }, "Rated:", " ", /* @__PURE__ */ import_react5.default.createElement(
-        "input",
-        {
-          className: "nodrag",
-          type: "number",
-          min: "0",
-          step: "0.1",
-          disabled: isBurned,
-          value: data.nominalVolts ?? 12,
-          onChange: update("nominalVolts"),
-          style: { width: "58px", color: "#f8fafc", background: "#334155", border: "1px solid #64748b", borderRadius: "3px" }
-        }
-      ), "V"),
-      /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "14px", color: "#94a3b8", marginTop: "4px" } }, "Input: ", /* @__PURE__ */ import_react5.default.createElement("strong", { style: { color: isOvervoltage ? "#ef4444" : isActive ? "#fbbf24" : "#f8fafc" } }, volts.toFixed(1), "V")),
+      ), modeConfig.unit),
+      /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "14px", color: "#94a3b8", marginTop: "6px" } }, "Input: ", /* @__PURE__ */ import_react5.default.createElement("strong", { style: { color: isOvervoltage ? "#ef4444" : isActive ? "#fbbf24" : "#f8fafc" } }, volts.toFixed(1), "V")),
       /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "14px", color: "#94a3b8", marginTop: "4px" } }, "Draw: ", /* @__PURE__ */ import_react5.default.createElement("strong", { style: { color: isActive ? "#10b981" : "#f8fafc" } }, amps.toFixed(1), "A")),
-      /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "13px", color: "#94a3b8", marginTop: "4px" } }, "Temp: ", /* @__PURE__ */ import_react5.default.createElement("strong", { style: { color: temp > 80 ? "#f97316" : "#cbd5e1" } }, Math.round(temp), "\xB0C")),
+      /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "14px", color: "#94a3b8", marginTop: "4px" } }, "Power: ", /* @__PURE__ */ import_react5.default.createElement("strong", { style: { color: isActive ? "#38bdf8" : "#f8fafc" } }, liveWatts.toFixed(0), "W")),
       /* @__PURE__ */ import_react5.default.createElement("div", { style: { position: "relative", marginTop: "12px", textAlign: "left", fontSize: "12px", color: "#f87171" } }, /* @__PURE__ */ import_react5.default.createElement(
         fr,
         {
@@ -33405,7 +33657,7 @@
   };
   var initialNodes = [
     { id: "src-1", type: "dcSource", position: { x: 100, y: 150 }, data: { volts: 12 } },
-    { id: "load-1", type: "dcLoad", position: { x: 420, y: 150 }, data: { nominalVolts: 12, watts: 120, temp: 25, burned: false } }
+    { id: "load-1", type: "dcLoad", position: { x: 420, y: 150 }, data: { mode: "ConstantResistance", ohms: 1.2, targetWatts: 120, targetAmps: 10, nominalVolts: 12, temp: 25, burned: false } }
   ];
   var initialEdges = [];
   function App() {
@@ -33591,7 +33843,7 @@
       /* @__PURE__ */ import_react7.default.createElement("span", { style: { display: "block", fontSize: "12px", marginBottom: "14px", color: "#94a3b8" } }, "Drag a component onto the canvas."),
       [
         ["dcSource", "DC Source", "12V source"],
-        ["dcLoad", "DC Load", "12V / 120W load"]
+        ["dcLoad", "DC Load", "1.2\u03A9 / 120W / 10A load"]
       ].map(([type, label, detail]) => /* @__PURE__ */ import_react7.default.createElement(
         "div",
         {

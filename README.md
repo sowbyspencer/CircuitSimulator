@@ -17,8 +17,11 @@ This project follows an incremental **Scrum** and **Test-Driven Development (TDD
 
 ## Current DC Simulation Behavior
 
-- Loads are modeled as non-polarized resistive loads. When `nominalVolts` is configured (e.g., `12V`), resistance is fixed to $R = V_{\text{nom}}^2 / \text{Watts}$, causing current and power to surge if supplied voltage exceeds the rating.
-- Loads exposed to overvoltage display an immediate `⚠️ OVERVOLTAGE` warning and heat up over time (~1.5s at 2× rated voltage) until they burn open (`0A` / `🔥 BURNED OUT`), where they remain open-circuited until repaired via the card's reset button.
+- Generic loads default to **Constant Resistance** ($10\,\Omega$) and can be switched directly on the card between three regulation modes:
+  - **Constant Resistance ($\Omega$):** Fixed resistance where current ($I = V / R$) and power ($P = V^2 / R$) scale with supply voltage.
+  - **Constant Power ($\text{W}$):** Regulated load that maintains target wattage by adjusting current draw ($I = P / V$) as supply voltage changes.
+  - **Constant Current ($\text{A}$):** Regulated load that holds target amperage ($I = I_{\text{target}}$) while power scales linearly with voltage ($P = V \cdot I$).
+- Voltage-rated loads with `nominalVolts` configured (e.g., `12V`) compute fixed resistance ($R = V_{\text{nom}}^2 / \text{Watts}$), display an immediate `⚠️ OVERVOLTAGE` warning when supplied above rating, and heat up over time (~1.5s at 2× rated voltage) until they burn open (`0A` / `🔥 BURNED OUT`), where they remain open-circuited until repaired via the card's reset button.
 - A source normally reports positive output current and output power.
 - A source wired backwards in a series chain can absorb current from the rest of the circuit. It reports this as `Input` current and negative power rather than incorrectly reporting positive output.
 - Short-circuit status is scoped to the affected connected circuit, and healthy disconnected circuits continue to solve normally.

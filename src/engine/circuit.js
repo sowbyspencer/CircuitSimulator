@@ -1,3 +1,37 @@
+import { Load, LoadMode } from "./load.js";
+
+function createLoadModel(load, p, n, sourceNets, idealVolts) {
+  const data = load.data || {};
+  if (data.burned || p === n) return null;
+
+  const mode = data.mode ?? LoadMode.ConstantResistance;
+
+  if (mode === LoadMode.ConstantPower) {
+    const watts = data.targetWatts ?? data.watts ?? 0;
+    if (0 >= watts) return null;
+    const minVolts = typeof data.minVolts === "number" && data.minVolts >= 0 ? data.minVolts : 0;
+    return Load.constantPower(watts, minVolts);
+  }
+
+  if (mode === LoadMode.ConstantCurrent) {
+    const amps = data.targetAmps ?? data.amps ?? 0;
+    if (0 >= amps) return null;
+    return Load.constantCurrent(amps);
+  }
+
+  if (typeof data.ohms === "number" && data.ohms > 0) {
+    return Load.fromOhms(data.ohms);
+  }
+
+  const watts = data.watts ?? 0;
+  if (0 >= watts) return null;
+
+  const hasExplicitNominal = typeof data.nominalVolts === "number" && data.nominalVolts > 0;
+  const directBusVolts = sourceNets.has(p) && sourceNets.has(n) ? Math.abs(idealVolts.get(p) - idealVolts.get(n)) : 0;
+  const vRef = hasExplicitNominal ? data.nominalVolts : directBusVolts > 0 ? directBusVolts : 12;
+  return Load.fromRatedWatts(watts, vRef);
+}
+
 function solveLinearSystem(A, b) {
   const n = b.length;
   const M = A.map((row, i) => [...row, b.at(i)]);
@@ -92,7 +126,6 @@ function solveSingleDcCircuit(nodes, edges) {
   const idealVolts = new Map();
   const sourceNets = new Set();
   let hasShortCircuit = false;
-  const loadResistances = new Map();
 
   for (const s of sources) {
     const negNet = handleToNet.get(`${s.id}:neg`);
@@ -167,58 +200,106 @@ function solveSingleDcCircuit(nodes, edges) {
     };
   }
 
-  // 3. Build Modified Nodal Analysis (MNA) Conductance Matrix across Nets + Voltage Sources
-  const size = netCount + sources.length;
-  const G = Array.from({ length: size }, () => Array(size).fill(0));
-  const I = Array(size).fill(0);
-
-  for (let i = 0; i < netCount; i++) {
-    G[i][i] += 1e-9;
-  }
-
-  sources.forEach((src, idx) => {
-    const p = handleToNet.get(`${src.id}:pos`);
-    const n = handleToNet.get(`${src.id}:neg`);
-    const vIdx = netCount + idx;
-
-    G[p][vIdx] += 1;
-    G[n][vIdx] -= 1;
-    G[vIdx][p] += 1;
-    G[vIdx][n] -= 1;
-    G[vIdx][vIdx] -= 1e-6;
-    I[vIdx] = src.data.volts || 0;
-  });
-
-  // Stamp DC Loads as Conductances (1 / R)
+  // 3. Build domain Load models & initialize node voltages for Newton-Raphson
+  const loadModels = new Map();
   for (const load of loads) {
-    if (load.data.burned) continue;
-
     const p = handleToNet.get(`${load.id}:pos`);
     const n = handleToNet.get(`${load.id}:neg`);
-    if (p === n || !load.data.watts || load.data.watts <= 0) continue;
-
-    const hasExplicitNominal = typeof load.data.nominalVolts === "number" && load.data.nominalVolts > 0;
-    const directBusVolts = sourceNets.has(p) && sourceNets.has(n) ? Math.abs(idealVolts.get(p) - idealVolts.get(n)) : 0;
-    const vRef = hasExplicitNominal ? load.data.nominalVolts : directBusVolts > 0 ? directBusVolts : 12;
-    const R = (vRef * vRef) / load.data.watts;
-    const g = 1 / R;
-
-    G[p][p] += g;
-    G[n][n] += g;
-    G[p][n] -= g;
-    G[n][p] -= g;
-    loadResistances.set(load.id, R);
+    const model = createLoadModel(load, p, n, sourceNets, idealVolts);
+    if (model) loadModels.set(load.id, model);
   }
 
-  const solution = solveLinearSystem(G, I);
-  const netV = solution.slice(0, netCount);
+  let maxIdealV = 0;
+  for (const v of idealVolts.values()) {
+    if (Math.abs(v) > maxIdealV) maxIdealV = Math.abs(v);
+  }
+  const initialFloatingV = maxIdealV > 0 ? maxIdealV * 0.5 : 0;
 
-  // 4. Extract Load Volts/Amps, Source Amps, and Signed Handle Currents
+  let netV = Array.from({ length: netCount }, (_, netId) => (idealVolts.has(netId) ? idealVolts.get(netId) : initialFloatingV));
+
+  const size = netCount + sources.length;
+  let finalSolution = Array(size).fill(0);
+
+  // 4. Iterative Newton-Raphson MNA Solver Loop
+  for (let iter = 0; 100 > iter; iter++) {
+    const G = Array.from({ length: size }, () => Array(size).fill(0));
+    const I = Array(size).fill(0);
+
+    for (let i = 0; netCount > i; i++) G[i][i] += 1e-9;
+
+    sources.forEach((src, idx) => {
+      const p = handleToNet.get(`${src.id}:pos`);
+      const n = handleToNet.get(`${src.id}:neg`);
+      const vIdx = netCount + idx;
+
+      G[p][vIdx] += 1;
+      G[n][vIdx] -= 1;
+      G[vIdx][p] += 1;
+      G[vIdx][n] -= 1;
+      G[vIdx][vIdx] -= 1e-6;
+      I[vIdx] = src.data.volts || 0;
+    });
+
+    for (const load of loads) {
+      const model = loadModels.get(load.id);
+      if (!model) continue;
+
+      const p = handleToNet.get(`${load.id}:pos`);
+      const n = handleToNet.get(`${load.id}:neg`);
+      const { gEq, iEq } = model.stamp(netV.at(p) - netV.at(n));
+
+      G[p][p] += gEq;
+      G[n][n] += gEq;
+      G[p][n] -= gEq;
+      G[n][p] -= gEq;
+      I[p] -= iEq;
+      I[n] += iEq;
+    }
+
+    const candidate = solveLinearSystem(G, I);
+    finalSolution = candidate;
+
+    let maxDeltaV = 0;
+    const nextNetV = netV.map((vOld, idx) => {
+      const rawDelta = candidate.at(idx) - vOld;
+      if (Math.abs(rawDelta) > maxDeltaV) maxDeltaV = Math.abs(rawDelta);
+      const dampedDelta = Math.max(-5, Math.min(5, rawDelta));
+      return vOld + dampedDelta;
+    });
+
+    const kclResidual = Array(netCount).fill(0);
+    for (const load of loads) {
+      const model = loadModels.get(load.id);
+      if (!model) continue;
+
+      const p = handleToNet.get(`${load.id}:pos`);
+      const n = handleToNet.get(`${load.id}:neg`);
+      const vDiff = nextNetV.at(p) - nextNetV.at(n);
+      const { gEq, iEq } = model.stamp(vDiff);
+      const actualCurrent = gEq * vDiff + iEq;
+
+      kclResidual[p] += actualCurrent;
+      kclResidual[n] -= actualCurrent;
+    }
+
+    let maxKclError = 0;
+    for (let netId = 0; netCount > netId; netId++) {
+      if (sourceNets.has(netId)) continue;
+      if (Math.abs(kclResidual[netId]) > maxKclError) {
+        maxKclError = Math.abs(kclResidual[netId]);
+      }
+    }
+
+    netV = nextNetV;
+    if (1e-6 >= maxDeltaV && 1e-9 >= maxKclError) break;
+  }
+
+  // Extract Load Volts/Amps, Source Amps, and Signed Handle Currents
   const handleCurrent = new Map();
   for (const h of allHandles) handleCurrent.set(h, 0);
 
   sources.forEach((src, idx) => {
-    const signedOutput = Math.round(-solution.at(netCount + idx) * 1000) / 1000;
+    const signedOutput = Math.round(-finalSolution.at(netCount + idx) * 1000) / 1000;
     sourceAmps[src.id] = Math.max(0, signedOutput);
     sourceInputAmps[src.id] = Math.max(0, -signedOutput);
     handleCurrent.set(`${src.id}:pos`, handleCurrent.get(`${src.id}:pos`) + signedOutput);
@@ -226,20 +307,21 @@ function solveSingleDcCircuit(nodes, edges) {
   });
 
   for (const load of loads) {
+    const model = loadModels.get(load.id);
+    if (!model) continue;
+
     const p = handleToNet.get(`${load.id}:pos`);
     const n = handleToNet.get(`${load.id}:neg`);
-    const R = loadResistances.get(load.id);
-    if (!R) continue;
 
     const signedVDiff = netV.at(p) - netV.at(n);
     const absVDiff = Math.abs(signedVDiff);
-    if (absVDiff <= 1e-4) continue;
+    if (1e-4 >= absVDiff) continue;
 
-    const signedAmps = Math.round((signedVDiff / R) * 1000) / 1000;
-    const absAmps = Math.abs(signedAmps);
+    const { gEq, iEq } = model.stamp(signedVDiff);
+    const signedAmps = Math.round((gEq * signedVDiff + iEq) * 1000) / 1000;
 
     loadVolts[load.id] = Math.round(absVDiff * 1000) / 1000;
-    loadAmps[load.id] = absAmps;
+    loadAmps[load.id] = Math.abs(signedAmps);
 
     handleCurrent.set(`${load.id}:pos`, handleCurrent.get(`${load.id}:pos`) - signedAmps);
     handleCurrent.set(`${load.id}:neg`, handleCurrent.get(`${load.id}:neg`) + signedAmps);
