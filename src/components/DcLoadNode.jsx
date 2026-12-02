@@ -39,6 +39,12 @@ export function DcLoadNode({ data }) {
     }
   };
 
+    const updateMaxVolts = (event) => {
+    const val = Number(event.target.value) || 0;
+    data.onUpdate?.({ nominalVolts: val });
+  };
+
+
   const handleRepair = () => data.onUpdate?.({ burned: false, overvoltage: false, temp: 25 });
 
   let borderColor = '#475569';
@@ -179,6 +185,20 @@ export function DcLoadNode({ data }) {
           style={{ width: '60px', color: '#f8fafc', background: '#334155', border: '1px solid #64748b', borderRadius: '3px' }}
         />
         {modeConfig.unit}
+      </div>
+            <div style={{ fontSize: '14px', color: '#94a3b8', marginTop: '4px' }}>
+        Max Volts:{' '}
+        <input
+          className="nodrag"
+          type="number"
+          min="0"
+          step="0.1"
+          disabled={isBurned}
+          value={data.nominalVolts ?? 12}
+          onChange={updateMaxVolts}
+          style={{ width: '58px', color: '#f8fafc', background: '#334155', border: '1px solid #64748b', borderRadius: '3px' }}
+        />
+        V
       </div>
 
       <div style={{ fontSize: '14px', color: '#94a3b8', marginTop: '6px' }}>

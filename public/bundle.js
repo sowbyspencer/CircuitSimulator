@@ -33540,6 +33540,10 @@
         data.onUpdate?.({ [modeConfig.field]: val });
       }
     };
+    const updateMaxVolts = (event) => {
+      const val = Number(event.target.value) || 0;
+      data.onUpdate?.({ nominalVolts: val });
+    };
     const handleRepair = () => data.onUpdate?.({ burned: false, overvoltage: false, temp: 25 });
     let borderColor = "#475569";
     if (isBurned) borderColor = "#7f1d1d";
@@ -33679,6 +33683,19 @@
           style: { width: "60px", color: "#f8fafc", background: "#334155", border: "1px solid #64748b", borderRadius: "3px" }
         }
       ), modeConfig.unit),
+      /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "14px", color: "#94a3b8", marginTop: "4px" } }, "Max Volts:", " ", /* @__PURE__ */ import_react5.default.createElement(
+        "input",
+        {
+          className: "nodrag",
+          type: "number",
+          min: "0",
+          step: "0.1",
+          disabled: isBurned,
+          value: data.nominalVolts ?? 12,
+          onChange: updateMaxVolts,
+          style: { width: "58px", color: "#f8fafc", background: "#334155", border: "1px solid #64748b", borderRadius: "3px" }
+        }
+      ), "V"),
       /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "14px", color: "#94a3b8", marginTop: "6px" } }, "Input: ", /* @__PURE__ */ import_react5.default.createElement("strong", { style: { color: isOvervoltage ? "#ef4444" : isActive ? "#fbbf24" : "#f8fafc" } }, volts.toFixed(1), "V")),
       /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "14px", color: "#94a3b8", marginTop: "4px" } }, "Draw: ", /* @__PURE__ */ import_react5.default.createElement("strong", { style: { color: isActive ? "#10b981" : "#f8fafc" } }, amps.toFixed(1), "A")),
       /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "14px", color: "#94a3b8", marginTop: "4px" } }, "Power: ", /* @__PURE__ */ import_react5.default.createElement("strong", { style: { color: isActive ? "#38bdf8" : "#f8fafc" } }, liveWatts.toFixed(0), "W")),
