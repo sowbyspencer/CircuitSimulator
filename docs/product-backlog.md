@@ -8,33 +8,35 @@ Build a serverless, browser-based electrical system simulator that lets users vi
 
 | Order | ID        | Product Backlog Item                            | Status          |
 | ----: | --------- | ----------------------------------------------- | --------------- |
-|     1 | UX-01     | Collapsible Components Panel                    | Ready           |
-|     2 | UX-02     | Improved Wire Endpoint Reconnection UX          | Ready           |
-|     3 | UX-03     | Mobile & Touch Viewport Responsiveness          | Ready           |
-|     4 | UX-04     | App Version & Last Updated Timestamp            | Ready           |
-|     5 | Story 3.1 | Under-Voltage Dropout & Compliance Clamping     | Ready           |
-|     6 | Story 3.2 | Voltage Collapse / Overload Detection           | Ready           |
-|     7 | Story 3.3 | Realistic Load Thermal & Over-Voltage Physics   | Ready           |
-|     8 | Story 1.3 | Pre-Configured Component Presets                | Ready           |
-|     9 | US-04     | Local Save/Open (`.json` persistence)           | Ready           |
-|    10 | US-05     | Parallel Loads & Busbars                        | Ready           |
-|    11 | US-05a    | Load Equivalent Resistance Display              | Ready           |
-|    12 | US-05b    | Bank-Level Source Current & Impedance Follow-up | Ready           |
-|    13 | US-06     | Switches & Breakers                             | Future          |
-|    14 | US-07     | Wire Gauges & Thermal Burnout                   | Future          |
-|    15 | US-08     | DC-to-AC Inverter                               | Future          |
-|    16 | US-09     | AC Loads & Domain Faults                        | Future          |
-|    17 | US-10     | Solar Panels & MPPT Charge Controller           | Future          |
-|    18 | Story 1.1 | Core Load Behavior Modes (Constant R, P, I)     | Done (Sprint 2) |
-|    19 | Story 1.2 | Configurable Generic ("Blank") Load             | Done (Sprint 2) |
-|    20 | Story 1.4 | Type-Safe Load Factory Constructors             | Done (Sprint 2) |
-|    21 | Story 2.1 | MNA Component Stamp Interface                   | Done (Sprint 2) |
-|    22 | Story 2.2 | Iterative Newton-Raphson Solver Loop            | Done (Sprint 2) |
-|    23 | US-01     | Generic Canvas Cards                            | Done (Sprint 1) |
-|    24 | US-02     | DC Continuity                                   | Done (Sprint 1) |
-|    25 | US-03     | DC Ohm's Law                                    | Done (Sprint 1) |
-|    26 | US-05c    | Component Palette & Editing                     | Done (Sprint 1) |
-|    27 | US-07a    | Load Overvoltage & Thermal Burnout              | Done (Sprint 1) |
+|     1 | UX-04     | App Version & Last Updated Timestamp            | Ready           |
+|     2 | UX-05     | Interactive Version History Modal               | Ready           |
+|     3 | UX-01     | Collapsible Components Panel                    | Ready           |
+|     4 | UX-02     | Improved Wire Endpoint Reconnection UX          | Ready           |
+|     5 | UX-03     | Mobile & Touch Viewport Responsiveness          | Ready           |
+|     6 | Story 3.1 | Under-Voltage Dropout & Compliance Clamping     | Ready           |
+|     7 | Story 3.2 | Voltage Collapse / Overload Detection           | Ready           |
+|     8 | Story 3.3 | Realistic Load Thermal & Over-Voltage Physics   | Ready           |
+|     9 | Story 1.3 | Pre-Configured Component Presets                | Ready           |
+|    10 | Story 1.5 | Custom Resistive Load Definition Modes          | Ready           |
+|    11 | US-04     | Local Save/Open (`.json` persistence)           | Ready           |
+|    12 | US-05     | Parallel Loads & Busbars                        | Ready           |
+|    13 | US-05a    | Load Equivalent Resistance Display              | Ready           |
+|    14 | US-05b    | Bank-Level Source Current & Impedance Follow-up | Ready           |
+|    15 | US-06     | Switches & Breakers                             | Future          |
+|    16 | US-07     | Wire Gauges & Thermal Burnout                   | Future          |
+|    17 | US-08     | DC-to-AC Inverter                               | Future          |
+|    18 | US-09     | AC Loads & Domain Faults                        | Future          |
+|    19 | US-10     | Solar Panels & MPPT Charge Controller           | Future          |
+|    20 | Story 1.1 | Core Load Behavior Modes (Constant R, P, I)     | Done (Sprint 2) |
+|    21 | Story 1.2 | Configurable Generic ("Blank") Load             | Done (Sprint 2) |
+|    22 | Story 1.4 | Type-Safe Load Factory Constructors             | Done (Sprint 2) |
+|    23 | Story 2.1 | MNA Component Stamp Interface                   | Done (Sprint 2) |
+|    24 | Story 2.2 | Iterative Newton-Raphson Solver Loop            | Done (Sprint 2) |
+|    25 | US-01     | Generic Canvas Cards                            | Done (Sprint 1) |
+|    26 | US-02     | DC Continuity                                   | Done (Sprint 1) |
+|    27 | US-03     | DC Ohm's Law                                    | Done (Sprint 1) |
+|    28 | US-05c    | Component Palette & Editing                     | Done (Sprint 1) |
+|    29 | US-07a    | Load Overvoltage & Thermal Burnout              | Done (Sprint 1) |
 
 ---
 
@@ -60,6 +62,17 @@ As a user, I want to place a generic blank load and switch its regulation mode b
   - Generic load defaults to `ConstantResistance` (e.g., $10\,\Omega$).
   - Changing the mode updates the primary target input unit ($\Omega$, $\text{W}$, or $\text{A}$) and preserves valid default values.
   - Solver recalculates branch voltage, current, and power immediately upon mode or value change.
+
+#### Story 1.5: Custom Resistive Load Definition Modes
+
+As a user, I want to toggle between defining a resistive load by its nameplate specs ($\text{V} + \text{W}/\text{A}$) or its physical values ($\Omega + \text{W}_{\text{max}}$) and see the derived value update live, so that I can model both real-world appliances and raw resistive components without manually calculating Ohm's Law.
+
+- **Acceptance Criteria:**
+  - **Mode Toggle:** When a `ConstantResistance` load is selected, the card provides a toggle to switch between **Spec Mode** and **Direct Mode**.
+  - **Spec Mode Inputs & Live Calculation:** Displays editable inputs for Rated Voltage ($V$) and a selectable secondary input for Rated Power ($W$) or Rated Current ($A$), displaying live read-only helper text for the derived resistance (`Calculated Resistance: 2.4 Ω` via $R = V^2 / P$ or $R = V / I$).
+  - **Direct Mode Inputs & Live Calculation:** Displays editable inputs for Resistance ($\Omega$) and Max Power Rating ($W$), displaying live read-only helper text for the maximum safe voltage ceiling (`Max Safe Voltage: 12.0 V` via $V_{\text{max}} = \sqrt{P_{\text{max}} \cdot R}$).
+  - **State Syncing on Mode Switch:** Toggling between **Spec Mode** and **Direct Mode** pre-fills the target mode's inputs from the previously calculated values so user configuration is preserved.
+  - **Input Validation:** Rejects zero or negative inputs and displays a fallback placeholder (`Calculated Resistance: -- Ω` / `Max Safe Voltage: -- V`) until valid positive values are entered.
 
 #### Story 1.3: Pre-Configured Component Presets
 
@@ -206,3 +219,14 @@ As a user, I want to see the current application version and the date/time it wa
   - Displays the app version (synced from `package.json`) and formatted last-updated date and time in a subtle, non-intrusive area of the UI (such as the top bar or bottom corner).
   - Timestamp updates automatically during `npm run build` / `npm run dev` (via `esbuild` `define` injection) without requiring manual edits before each commit.
   - Unit/build check confirms the version and timestamp render cleanly without breaking offline or serverless execution.
+
+#### UX-05: Interactive Version History Modal
+
+As a user, I want to click the application version badge to open a version history view showing release dates and key features added in each version, so that I can track what new capabilities and fixes are available in the simulator.
+
+- **Acceptance Criteria:**
+  - **Interactive Trigger:** The version badge from `UX-04` renders as a clickable interactive control (with hover state, `cursor: pointer`, and accessible keyboard focus/ARIA label) that opens the Version History modal.
+  - **Non-Destructive Modal View:** Opens a modal overlay without resetting or losing the user's current unsaved circuit state on the canvas.
+  - **Chronological Release Entries:** Displays release entries (newest first) sourced from a local changelog file bundled at build time (`CHANGELOG.md` or `releases.json`), showing version number, release date, and categorized highlights (`Added`, `Improved`, `Fixed`).
+  - **Current Version Highlight:** Clearly marks the currently running version (`Current` badge) at the top of the list so it matches the version badge shown in the UI.
+  - **Dismissal & Offline Execution:** Closes via a close button (`×`), clicking outside the modal backdrop, or pressing `Escape`, with all changelog data bundled locally and zero external network requests.
