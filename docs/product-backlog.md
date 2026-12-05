@@ -8,35 +8,35 @@ Build a serverless, browser-based electrical system simulator that lets users vi
 
 | Order | ID        | Product Backlog Item                            | Status          |
 | ----: | --------- | ----------------------------------------------- | --------------- |
-|     1 | UX-04     | App Version & Last Updated Timestamp            | Ready           |
-|     2 | UX-05     | Interactive Version History Modal               | Ready           |
-|     3 | UX-01     | Collapsible Components Panel                    | Ready           |
-|     4 | UX-02     | Improved Wire Endpoint Reconnection UX          | Ready           |
-|     5 | UX-03     | Mobile & Touch Viewport Responsiveness          | Ready           |
-|     6 | Story 3.1 | Under-Voltage Dropout & Compliance Clamping     | Ready           |
-|     7 | Story 3.2 | Voltage Collapse / Overload Detection           | Ready           |
-|     8 | Story 3.3 | Realistic Load Thermal & Over-Voltage Physics   | Ready           |
-|     9 | Story 1.3 | Pre-Configured Component Presets                | Ready           |
-|    10 | Story 1.5 | Custom Resistive Load Definition Modes          | Ready           |
-|    11 | US-04     | Local Save/Open (`.json` persistence)           | Ready           |
-|    12 | US-05     | Parallel Loads & Busbars                        | Ready           |
-|    13 | US-05a    | Load Equivalent Resistance Display              | Ready           |
-|    14 | US-05b    | Bank-Level Source Current & Impedance Follow-up | Ready           |
-|    15 | US-06     | Switches & Breakers                             | Future          |
-|    16 | US-07     | Wire Gauges & Thermal Burnout                   | Future          |
-|    17 | US-08     | DC-to-AC Inverter                               | Future          |
-|    18 | US-09     | AC Loads & Domain Faults                        | Future          |
-|    19 | US-10     | Solar Panels & MPPT Charge Controller           | Future          |
-|    20 | Story 1.1 | Core Load Behavior Modes (Constant R, P, I)     | Done (Sprint 2) |
-|    21 | Story 1.2 | Configurable Generic ("Blank") Load             | Done (Sprint 2) |
-|    22 | Story 1.4 | Type-Safe Load Factory Constructors             | Done (Sprint 2) |
-|    23 | Story 2.1 | MNA Component Stamp Interface                   | Done (Sprint 2) |
-|    24 | Story 2.2 | Iterative Newton-Raphson Solver Loop            | Done (Sprint 2) |
-|    25 | US-01     | Generic Canvas Cards                            | Done (Sprint 1) |
-|    26 | US-02     | DC Continuity                                   | Done (Sprint 1) |
-|    27 | US-03     | DC Ohm's Law                                    | Done (Sprint 1) |
-|    28 | US-05c    | Component Palette & Editing                     | Done (Sprint 1) |
-|    29 | US-07a    | Load Overvoltage & Thermal Burnout              | Done (Sprint 1) |
+|     1 | UX-05     | Interactive Version History Modal               | Ready           |
+|     2 | UX-01     | Collapsible Components Panel                    | Ready           |
+|     3 | UX-02     | Improved Wire Endpoint Reconnection UX          | Ready           |
+|     4 | UX-03     | Mobile & Touch Viewport Responsiveness          | Ready           |
+|     5 | Story 3.1 | Under-Voltage Dropout & Compliance Clamping     | Ready           |
+|     6 | Story 3.2 | Voltage Collapse / Overload Detection           | Ready           |
+|     7 | Story 3.3 | Realistic Load Thermal & Over-Voltage Physics   | Ready           |
+|     8 | Story 1.3 | Pre-Configured Component Presets                | Ready           |
+|     9 | Story 1.5 | Custom Resistive Load Definition Modes          | Ready           |
+|    10 | US-04     | Local Save/Open (`.json` persistence)           | Ready           |
+|    11 | US-05     | Parallel Loads & Busbars                        | Ready           |
+|    12 | US-05a    | Load Equivalent Resistance Display              | Ready           |
+|    13 | US-05b    | Bank-Level Source Current & Impedance Follow-up | Ready           |
+|    14 | US-06     | Switches & Breakers                             | Future          |
+|    15 | US-07     | Wire Gauges & Thermal Burnout                   | Future          |
+|    16 | US-08     | DC-to-AC Inverter                               | Future          |
+|    17 | US-09     | AC Loads & Domain Faults                        | Future          |
+|    18 | US-10     | Solar Panels & MPPT Charge Controller           | Future          |
+|       | UX-04     | App Version & Last Updated Timestamp            | Done (Sprint 3) |
+|       | Story 1.1 | Core Load Behavior Modes (Constant R, P, I)     | Done (Sprint 2) |
+|       | Story 1.2 | Configurable Generic ("Blank") Load             | Done (Sprint 2) |
+|       | Story 1.4 | Type-Safe Load Factory Constructors             | Done (Sprint 2) |
+|       | Story 2.1 | MNA Component Stamp Interface                   | Done (Sprint 2) |
+|       | Story 2.2 | Iterative Newton-Raphson Solver Loop            | Done (Sprint 2) |
+|       | US-01     | Generic Canvas Cards                            | Done (Sprint 1) |
+|       | US-02     | DC Continuity                                   | Done (Sprint 1) |
+|       | US-03     | DC Ohm's Law                                    | Done (Sprint 1) |
+|       | US-05c    | Component Palette & Editing                     | Done (Sprint 1) |
+|       | US-07a    | Load Overvoltage & Thermal Burnout              | Done (Sprint 1) |
 
 ---
 

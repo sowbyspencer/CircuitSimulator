@@ -24205,6 +24205,28 @@
   // src/App.jsx
   var import_react7 = __toESM(require_react(), 1);
 
+  // src/buildInfo.js
+  function formatBuildTimestamp(isoString, locale = "en-US") {
+    if (!isoString || typeof isoString !== "string") return "Dev build";
+    const date2 = new Date(isoString);
+    if (Number.isNaN(date2.getTime())) return "Dev build";
+    return date2.toLocaleString(locale, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit"
+    });
+  }
+  function getBuildInfo(rawVersion = true ? "0.1.0" : "0.1.0", rawTimestamp = true ? "2026-12-05T20:32:09.806Z" : "") {
+    const cleanVersion = String(rawVersion || "0.1.0").replace(/^v/i, "");
+    return {
+      version: `v${cleanVersion}`,
+      rawTimestamp,
+      formattedTimestamp: formatBuildTimestamp(rawTimestamp)
+    };
+  }
+
   // node_modules/@xyflow/react/dist/index.js
   var import_react_compiler_runtime = __toESM(require_dist(), 1);
 
@@ -33721,6 +33743,7 @@
   }
 
   // src/App.jsx
+  var BUILD_INFO = getBuildInfo();
   var nodeTypes = {
     dcSource: DcSourceNode,
     dcLoad: DcLoadNode
@@ -33880,6 +33903,24 @@
         }
       },
       /* @__PURE__ */ import_react7.default.createElement("strong", null, "Circuit Simulator"),
+      /* @__PURE__ */ import_react7.default.createElement(
+        "span",
+        {
+          title: `Build timestamp: ${BUILD_INFO.rawTimestamp || "local"}`,
+          style: {
+            background: "#0f172a",
+            color: "#94a3b8",
+            border: "1px solid #334155",
+            padding: "2px 8px",
+            borderRadius: "999px",
+            fontSize: "12px",
+            fontVariantNumeric: "tabular-nums"
+          }
+        },
+        BUILD_INFO.version,
+        " \xB7 Updated ",
+        BUILD_INFO.formattedTimestamp
+      ),
       simulation.hasShortCircuit && /* @__PURE__ */ import_react7.default.createElement(
         "span",
         {

@@ -1,23 +1,17 @@
-# Sprint 2 Backlog
+# Sprint 3 Backlog
 
 ## Sprint Goal
 
-Implement non-linear load modeling (`ConstantResistance`, `ConstantPower`, `ConstantCurrent`) and an iterative Newton-Raphson MNA solver loop so mixed passive and active DC loads coexist accurately in the simulator.
+Display live build metadata (`UX-04`) and an interactive offline version history modal (`UX-05`) so users can verify the active release and track simulator updates.
 
 ## Selected Product Backlog Items
 
-- **Story 1.1** — Core Load Behavior Modes
-- **Story 1.2** — Configurable Generic ("Blank") Load
-- **Story 1.4** — Type-Safe Load Factory Constructors
-- **Story 2.1** — MNA Component Stamp Interface
-- **Story 2.2** — Iterative Newton-Raphson Solver Loop
+- **UX-04** — App Version & Last Updated Timestamp
+- **UX-05** — Interactive Version History Modal
 
 ## Delivery Plan
 
-| Task      | PBI            | Description                                                                                                                                                                          | Status |
-| --------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
-| **T-2.1** | Story 1.1, 1.4 | Create `Load` domain model with `fromOhms`, `fromRatedWatts`, `fromRatedAmps`, `constantPower`, and `constantCurrent` factories + unit tests.                                        | `DONE` |
-| **T-2.2** | Story 2.1      | Implement linearized conductance ($G_{\text{eq}}$) and Norton current ($I_{\text{eq}}$) stamp methods for all three load modes + analytical derivative unit tests.                   | `DONE` |
-| **T-2.3** | Story 2.2      | Upgrade `solveDcCircuit` in `src/engine/circuit.js` to run an iterative Newton-Raphson loop with convergence tolerances ($10^{-6}\,\text{V}$, $10^{-9}\,\text{A}$) and step damping. | `DONE` |
-| **T-2.4** | Story 2.2      | Write integration tests for mixed series/parallel circuits combining resistive, constant-power, and constant-current loads.                                                          | `DONE` |
-| **T-2.5** | Story 1.2      | Update `DcLoadNode` UI to switch between Ohms ($\Omega$), Watts ($\text{W}$), and Amps ($\text{A}$) modes and recalculate live readouts immediately.                                 | `DONE` |
+| Task      | PBI   | Description                                                                                                                                   | Status |
+| --------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| **T-3.1** | UX-04 | Inject `__APP_VERSION__` and `__BUILD_TIMESTAMP__` at build time in `package.json`, add `src/buildInfo.js` + tests, and render top-bar badge. | `DONE` |
+| **T-3.2** | UX-05 | Create bundled release changelog data (`src/releases.json` / `CHANGELOG.md`) and version history modal triggered from the version badge.      | `TODO` |

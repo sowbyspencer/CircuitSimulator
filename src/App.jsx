@@ -1,4 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getBuildInfo } from './buildInfo.js';
+const BUILD_INFO = getBuildInfo();
+
 import {
   ReactFlow,
   useNodesState,
@@ -192,7 +195,7 @@ export default function App() {
         }
       `}</style>
 
-      <div
+            <div
         style={{
           padding: '10px 16px',
           background: '#1e293b',
@@ -205,6 +208,21 @@ export default function App() {
         }}
       >
         <strong>Circuit Simulator</strong>
+        <span
+          title={`Build timestamp: ${BUILD_INFO.rawTimestamp || 'local'}`}
+          style={{
+            background: '#0f172a',
+            color: '#94a3b8',
+            border: '1px solid #334155',
+            padding: '2px 8px',
+            borderRadius: '999px',
+            fontSize: '12px',
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {BUILD_INFO.version} · Updated {BUILD_INFO.formattedTimestamp}
+        </span>
+
         {simulation.hasShortCircuit && (
           <span
             style={{

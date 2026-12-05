@@ -51,7 +51,7 @@ Start the local development server (`http://localhost:8000`):
 npm run dev
 ```
 
-Build the standalone static webpage bundle into `public/`:
+Build the standalone static webpage bundle into `public/` (automatically injects the app version from `package.json` and current build timestamp):
 
 ```bash
 npm run build
