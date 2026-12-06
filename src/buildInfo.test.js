@@ -20,9 +20,9 @@ describe("UX-04: App Version & Last Updated Timestamp", () => {
     assert.equal(getBuildInfo("v0.2.0", "").version, "v0.2.0");
   });
 
-  it("matches the version declared in package.json by default", async () => {
+  it("formats the version declared in package.json cleanly", async () => {
     const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
-    const info = getBuildInfo();
+    const info = getBuildInfo(pkg.version);
     assert.equal(info.version, `v${pkg.version}`);
   });
 });

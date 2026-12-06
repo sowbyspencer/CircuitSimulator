@@ -15,10 +15,10 @@ export function formatBuildTimestamp(isoString, locale = "en-US") {
 }
 
 export function getBuildInfo(
-  rawVersion = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.1.0",
+  rawVersion = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.0.0",
   rawTimestamp = typeof __BUILD_TIMESTAMP__ !== "undefined" ? __BUILD_TIMESTAMP__ : "",
 ) {
-  const cleanVersion = String(rawVersion || "0.1.0").replace(/^v/i, "");
+  const cleanVersion = String(rawVersion || "0.0.0").replace(/^v/i, "");
   return {
     version: `v${cleanVersion}`,
     rawTimestamp,
