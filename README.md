@@ -14,6 +14,15 @@ This project follows an incremental **Scrum** and **Test-Driven Development (TDD
 - **`docs/sprint-backlog.md`**: Current Sprint Goal, selected Product Backlog Items, and active delivery plan.
 - **`docs/definition-of-done.md`**: Quality criteria every Increment must satisfy before work is considered Done.
 - **`docs/increments/`**: Historical records describing completed product Increments.
+- **`.github/workflows/deploy.yml`**: GitHub Actions pipeline that runs `npm test` and `npm run build` on every push to `main`, automatically deploying to GitHub Pages only when all tests pass.
+
+### Versioning & Build Metadata (`Major.Sprint.Story`)
+
+- **Version Format (`0.<Sprint>.<Story>`):** `"version"` in `package.json` follows a 3-part Scrum-SemVer convention:
+  - **`Major` (`0`)**: Pre-1.0 active development (`1` upon completing core DC, AC, and Solar product goals).
+  - **`Sprint`**: Increments with each Sprint (`0.1.x` = Sprint 1, `0.2.x` = Sprint 2, `0.3.x` = Sprint 3).
+  - **`Story`**: Increments as each Product Backlog Item is completed within the Sprint (`0.3.1` = first item in Sprint 3, `0.3.2` = second item).
+- **Commit-Level Tracking:** Individual commits within a story do not require version bumps—`npm run build` (and the GitHub Actions deployment pipeline) automatically injects a fresh build timestamp into the header badge (`v0.3.1 · Updated Dec 5, 2026...`) to verify the latest deployed commit.
 
 ## Current DC Simulation Behavior
 
