@@ -15,6 +15,7 @@ This project follows an incremental **Scrum** and **Test-Driven Development (TDD
 - **`docs/definition-of-done.md`**: Quality criteria every Increment must satisfy before work is considered Done.
 - **`docs/increments/`**: Historical records describing completed product Increments.
 - **`.github/workflows/deploy.yml`**: GitHub Actions pipeline that runs `npm test` and `npm run build` on every push to `main`, automatically deploying to GitHub Pages only when all tests pass.
+- **`src/releases.json`**: Bundled chronological release notes displayed in the interactive Version History modal.
 
 ### Versioning & Build Metadata (`Major.Sprint.Story`)
 

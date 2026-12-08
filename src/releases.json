@@ -1,0 +1,49 @@
+[
+  {
+    "version": "0.3.2",
+    "date": "2026-12-07",
+    "title": "Interactive Version History Modal",
+    "highlights": {
+      "Added": [
+        "Clickable version badge in the top bar that opens an offline Release History modal.",
+        "Chronological release notes with categorized highlights and a Current badge on the active release."
+      ],
+      "Improved": ["Keyboard and pointer accessibility (hover state, Escape key, backdrop click) without resetting unsaved canvas circuits."]
+    }
+  },
+  {
+    "version": "0.3.1",
+    "date": "2026-12-06",
+    "title": "Build Version & Timestamp Badge + CI/CD Pipeline",
+    "highlights": {
+      "Added": [
+        "Top-bar version and last-updated build timestamp pill badge synced from package.json.",
+        "Automated GitHub Actions test, build, and Pages deployment workflow."
+      ]
+    }
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-12-04",
+    "title": "Non-Linear Loads & Newton-Raphson MNA Solver",
+    "highlights": {
+      "Added": [
+        "Constant Resistance (Ω), Constant Power (W), and Constant Current (A) load regulation modes.",
+        "Iterative Newton-Raphson MNA solver loop with step damping and KCL residual verification.",
+        "Type-safe Load domain model and linearized Norton component stamps."
+      ]
+    }
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-02",
+    "title": "Initial DC Circuit Simulator",
+    "highlights": {
+      "Added": [
+        "Drag-and-drop DC Source and DC Load cards with bidirectional terminal wiring.",
+        "Series and parallel DC circuit solver with short-circuit detection and directional current animation.",
+        "Load overvoltage warnings, 10 Hz thermal burnout simulation, and card repair reset."
+      ]
+    }
+  }
+]

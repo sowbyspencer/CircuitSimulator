@@ -1,0 +1,36 @@
+# Sprint 3 Increment
+
+## Sprint Goal
+
+Display live build metadata (`UX-04`) and an interactive offline version history modal (`UX-05`) so users can verify the active release and track simulator updates.
+
+## Sprint Goal Result
+
+**ACHIEVED**
+
+## Completed Product Backlog Items
+
+- **UX-04** — App Version & Last Updated Timestamp (`v0.3.1`)
+- **UX-05** — Interactive Version History Modal (`v0.3.2`)
+
+## Increment Summary
+
+The integrated product (`main`) now supports:
+
+- Build-time version (`__APP_VERSION__`) and ISO build timestamp (`__BUILD_TIMESTAMP__`) injection via `esbuild` in `package.json`, formatted cleanly by `src/buildInfo.js`.
+- Standardized 3-part `Major.Sprint.Story` (`0.<Sprint>.<Story>`) release versioning documented in `README.md` and `docs/definition-of-done.md`.
+- Interactive top-bar version pill badge (`v0.3.2 - Updated ...`) that opens an offline **Release History** modal (`src/components/VersionHistoryModal.jsx`) backed by `src/releases.json` and `src/versionHistory.js`.
+- Chronological release entries (newest first) with categorized highlights (`Added`, `Improved`, `Fixed`), a **`Current`** badge on the active release, and accessible dismissal (`×` button, backdrop click, or `Escape` key) without affecting unsaved canvas state.
+- Automated GitHub Actions CI/CD workflow (`.github/workflows/deploy.yml`) running `npm test` and `npm run build` on every push to `main` and deploying to GitHub Pages only when all tests pass.
+
+## Definition of Done Verification
+
+- **Automated Tests:** `npm test` (`node --test`) passes across all 71 unit and integration tests (`buildInfo.test.js`, `versionHistory.test.js`, `load.test.js`, `circuit.test.js`, `appActions.test.js`, `loadThermal.test.js`, and `wireActions.test.js`).
+- **Build & CI Verification:** `npm run build` bundles cleanly into `public/bundle.js` with zero warnings, and `.github/workflows/deploy.yml` gates GitHub Pages deployment on passing tests and build.
+- **Manual Verification:** Verified the top-bar version badge, modal opening/closing (`×`, outside click, `Escape`), release formatting, and preserved canvas state in the local browser (`npm run dev`) and live GitHub Pages deployment.
+- **Documentation & Integration:** `README.md`, `docs/definition-of-done.md`, `docs/product-backlog.md`, and `docs/sprint-backlog.md` updated and changes integrated into `main`.
+
+## Sprint Review Notes
+
+- **Findings:** Automating build-timestamp injection and gating GitHub Pages deployment behind `npm test` eliminated manual bundle commits and immediately caught a test-environment version fallback mismatch before deployment.
+- **Next Priorities:** `UX-01` (Collapsible Components Panel), `UX-02` (Improved Wire Endpoint Reconnection UX), `UX-03` (Mobile & Touch Viewport Responsiveness), and `Story 3.1` (Under-Voltage Dropout & Compliance Clamping) are prioritized at the top of `docs/product-backlog.md` for Sprint 4 Planning.
