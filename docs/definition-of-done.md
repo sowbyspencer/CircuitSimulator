@@ -3,7 +3,7 @@
 A Product Backlog Item is **Done** and eligible for inclusion in the Increment only when all of the following criteria are satisfied:
 
 - **Acceptance Criteria Met:** All functional and edge-case acceptance criteria defined in `docs/product-backlog.md` are satisfied.
-- **TDD & Automated Tests:** Unit tests (`src/engine/*.test.js`) and integration tests covering the behavior are written and passing via `npm test`.
+- **TDD & Automated Tests:** Unit tests (`src/engine/*.test.js` and `src/*.test.js`) and integration tests covering the behavior are written using the **Setup, Execute, Assert, Teardown** structure (with single-behavior test isolation and direct inline fixtures) and passing via `npm test`.
 - **No Regressions:** Existing circuit physics, thermal burnout, and MNA solver tests continue to pass with zero known regressions.
 - **Clean Build & CI Deployment:** `npm run build` compiles cleanly without errors, and `.github/workflows/deploy.yml` passes `npm test` and `npm run build` before deploying to GitHub Pages.
 - **Manual Verification:** User-facing UI interactions, node cards, and wire flow animations are manually verified in the browser (`npm run dev`).

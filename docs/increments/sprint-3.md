@@ -25,7 +25,7 @@ The integrated product (`main`) now supports:
 
 ## Definition of Done Verification
 
-- **Automated Tests:** `npm test` (`node --test`) passes across all 71 unit and integration tests (`buildInfo.test.js`, `versionHistory.test.js`, `load.test.js`, `circuit.test.js`, `appActions.test.js`, `loadThermal.test.js`, and `wireActions.test.js`).
+- **Automated Tests:** `npm test` (`node --test`) passes across all 84 unit and integration tests (`buildInfo.test.js`, `versionHistory.test.js`, `load.test.js`, `circuit.test.js`, `appActions.test.js`, `loadThermal.test.js`, and `wireActions.test.js`), structured using the **Setup, Execute, Assert, Teardown** pattern.
 - **Build & CI Verification:** `npm run build` bundles cleanly into `public/bundle.js` with zero warnings, and `.github/workflows/deploy.yml` gates GitHub Pages deployment on passing tests and build.
 - **Manual Verification:** Verified the top-bar version badge, modal opening/closing (`×`, outside click, `Escape`), release formatting, and preserved canvas state in the local browser (`npm run dev`) and live GitHub Pages deployment.
 - **Documentation & Integration:** `README.md`, `docs/definition-of-done.md`, `docs/product-backlog.md`, and `docs/sprint-backlog.md` updated and changes integrated into `main`.
@@ -33,4 +33,5 @@ The integrated product (`main`) now supports:
 ## Sprint Review Notes
 
 - **Findings:** Automating build-timestamp injection and gating GitHub Pages deployment behind `npm test` eliminated manual bundle commits and immediately caught a test-environment version fallback mismatch before deployment.
-- **Next Priorities:** `UX-01` (Collapsible Components Panel), `UX-02` (Improved Wire Endpoint Reconnection UX), `UX-03` (Mobile & Touch Viewport Responsiveness), and `Story 3.1` (Under-Voltage Dropout & Compliance Clamping) are prioritized at the top of `docs/product-backlog.md` for Sprint 4 Planning.
+- **Retrospective & Backlog Adjustments:** Standardized the **Definition of Done** (`docs/definition-of-done.md`) to require single-behavior unit tests structured with **Setup, Execute, Assert, Teardown** and refactored all 7 test suites accordingly. Added **UX-06** (In-App Feedback & Bug Reporting) to `docs/product-backlog.md` to make it easy for users to submit feedback, requests, and screenshots.
+- **Next Priorities:** `UX-06` (In-App Feedback & Bug Reporting), `UX-01` (Collapsible Components Panel), `UX-02` (Improved Wire Endpoint Reconnection UX), `UX-03` (Mobile & Touch Viewport Responsiveness), and `Story 3.1` (Under-Voltage Dropout & Compliance Clamping) are prioritized at the top of `docs/product-backlog.md` for Sprint 4 Planning.
