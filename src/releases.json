@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.3.3",
+    "date": "2026-12-07",
+    "title": "In-App Feedback & Bug Reporting",
+    "highlights": {
+      "Added": [
+        "Top-bar Feedback button opening a lightweight external form in a new tab for bug reports, feature requests, and screenshot or circuit file uploads.",
+        "Structured response tracking sheet for maintainer triage and backlog prioritization."
+      ]
+    }
+  },
+  {
     "version": "0.3.2",
     "date": "2026-12-07",
     "title": "Interactive Version History Modal",

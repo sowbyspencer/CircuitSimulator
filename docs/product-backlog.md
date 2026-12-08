@@ -8,24 +8,24 @@ Build a serverless, browser-based electrical system simulator that lets users vi
 
 | Order | ID        | Product Backlog Item                            | Status          |
 | ----: | --------- | ----------------------------------------------- | --------------- |
-|     1 | UX-06     | In-App Feedback & Bug Reporting                 | Ready           |
-|     2 | UX-01     | Collapsible Components Panel                    | Ready           |
-|     3 | UX-02     | Improved Wire Endpoint Reconnection UX          | Ready           |
-|     4 | UX-03     | Mobile & Touch Viewport Responsiveness          | Ready           |
-|     5 | Story 3.1 | Under-Voltage Dropout & Compliance Clamping     | Ready           |
-|     6 | Story 3.2 | Voltage Collapse / Overload Detection           | Ready           |
-|     7 | Story 3.3 | Realistic Load Thermal & Over-Voltage Physics   | Ready           |
-|     8 | Story 1.3 | Pre-Configured Component Presets                | Ready           |
-|     9 | Story 1.5 | Custom Resistive Load Definition Modes          | Ready           |
-|    10 | US-04     | Local Save/Open (`.json` persistence)           | Ready           |
-|    11 | US-05     | Parallel Loads & Busbars                        | Ready           |
-|    12 | US-05a    | Load Equivalent Resistance Display              | Ready           |
-|    13 | US-05b    | Bank-Level Source Current & Impedance Follow-up | Ready           |
-|    14 | US-06     | Switches & Breakers                             | Future          |
-|    15 | US-07     | Wire Gauges & Thermal Burnout                   | Future          |
-|    16 | US-08     | DC-to-AC Inverter                               | Future          |
-|    17 | US-09     | AC Loads & Domain Faults                        | Future          |
-|    18 | US-10     | Solar Panels & MPPT Charge Controller           | Future          |
+|     1 | UX-01     | Collapsible Components Panel                    | Ready           |
+|     2 | UX-02     | Improved Wire Endpoint Reconnection UX          | Ready           |
+|     3 | UX-03     | Mobile & Touch Viewport Responsiveness          | Ready           |
+|     4 | Story 3.1 | Under-Voltage Dropout & Compliance Clamping     | Ready           |
+|     5 | Story 3.2 | Voltage Collapse / Overload Detection           | Ready           |
+|     6 | Story 3.3 | Realistic Load Thermal & Over-Voltage Physics   | Ready           |
+|     7 | Story 1.3 | Pre-Configured Component Presets                | Ready           |
+|     8 | Story 1.5 | Custom Resistive Load Definition Modes          | Ready           |
+|     9 | US-04     | Local Save/Open (`.json` persistence)           | Ready           |
+|    10 | US-05     | Parallel Loads & Busbars                        | Ready           |
+|    11 | US-05a    | Load Equivalent Resistance Display              | Ready           |
+|    12 | US-05b    | Bank-Level Source Current & Impedance Follow-up | Ready           |
+|    13 | US-06     | Switches & Breakers                             | Future          |
+|    14 | US-07     | Wire Gauges & Thermal Burnout                   | Future          |
+|    15 | US-08     | DC-to-AC Inverter                               | Future          |
+|    16 | US-09     | AC Loads & Domain Faults                        | Future          |
+|    17 | US-10     | Solar Panels & MPPT Charge Controller           | Future          |
+|       | UX-06     | In-App Feedback & Bug Reporting                 | Done (Sprint 3) |
 |       | UX-05     | Interactive Version History Modal               | Done (Sprint 3) |
 |       | UX-04     | App Version & Last Updated Timestamp            | Done (Sprint 3) |
 |       | Story 1.1 | Core Load Behavior Modes (Constant R, P, I)     | Done (Sprint 2) |
@@ -243,3 +243,4 @@ As a user, I want a simple way to submit feedback, feature requests, and screens
   - **Maintainer Triage Sheet:** Form responses are linked to a structured, easy-to-read Google Sheet for maintainer review and backlog prioritization.
   - **Offline & Serverless Safety:** Button operates as a standard external link with zero runtime network requests or third-party scripts bundled into the simulator.
   - **Automated Tests:** Unit tests (`node --test`, structured with **Setup, Execute, Assert, Teardown**) verify the feedback link metadata/URL configuration renders cleanly without breaking offline execution.
+- **Screenshot & Circuit File Support:** Form includes an optional file-upload field allowing users to attach circuit screenshots or saved `.json` circuit files to reproduce issues.

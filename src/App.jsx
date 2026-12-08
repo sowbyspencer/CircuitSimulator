@@ -13,6 +13,7 @@ import { DcSourceNode } from "./components/DcSourceNode.jsx";
 import { DcLoadNode } from "./components/DcLoadNode.jsx";
 import { getVersionHistory } from "./versionHistory.js";
 import { VersionHistoryModal } from "./components/VersionHistoryModal.jsx";
+import { getFeedbackLinkProps } from "./feedback.js";
 
 const VERSION_HISTORY = getVersionHistory(BUILD_INFO.version);
 
@@ -245,6 +246,25 @@ export default function App() {
         >
           {BUILD_INFO.version} - Updated {BUILD_INFO.formattedTimestamp}
         </button>
+
+        <a
+          {...getFeedbackLinkProps()}
+          aria-label="Send feedback or report a bug"
+          title="Share feedback, feature requests, or bug screenshots"
+          className="version-badge-btn"
+          style={{
+            background: "#0f172a",
+            color: "#94a3b8",
+            border: "1px solid #334155",
+            padding: "3px 10px",
+            borderRadius: "999px",
+            fontSize: "12px",
+            textDecoration: "none",
+            cursor: "pointer",
+          }}
+        >
+          Feedback
+        </a>
 
         {simulation.hasShortCircuit && (
           <span
