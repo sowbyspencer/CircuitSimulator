@@ -2,7 +2,10 @@
 
 A serverless, browser-based solar and electrical diagram simulator with local JSON file persistence (draw.io-style) and real-time circuit physics—including wire gauge ampacity limits, load/wire burnout, breaker trips, and DC-to-AC inverter conversion.
 
-Test it here [https://sowbyspencer.github.io/CircuitSimulator/public/index.html](https://sowbyspencer.github.io/CircuitSimulator/public/index.html)
+Test it here [https://sowbyspencer.github.io/CircuitSimulator/public/](https://sowbyspencer.github.io/CircuitSimulator/public/)
+
+- **Submit Feedback or Bug Reports:** [Circuit Simulator Feedback Form](https://docs.google.com/forms/d/e/1FAIpQLScJfFEd7wUYYt3rLPrP0hNsfANkWrWu-rFkbtWvliyA_hBnNA/viewform)
+- **View Submitted Feedback (Read-Only):** [Feedback & Bug Report Responses Sheet](https://docs.google.com/spreadsheets/d/13joEoFH8V5ZNl5yvCOCEjExBiz2dGL3c6PM6u-5Hol8/edit?usp=sharing)
 
 ## Project Workflow, Architecture, & Scrum Artifacts
 

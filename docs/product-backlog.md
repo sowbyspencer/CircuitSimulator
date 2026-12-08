@@ -234,13 +234,13 @@ As a user, I want to click the application version badge to open a version histo
 
 #### UX-06: In-App Feedback & Bug Reporting
 
-As a user, I want a simple way to submit feedback, feature requests, and screenshots directly from the app, so that I can easily report issues or suggest improvements without leaving my workflow.
+As a user, I want a simple way to submit feedback, feature requests, screenshots, and circuit files directly from the app, so that I can easily report issues or suggest improvements without leaving my workflow.
 
 - **Acceptance Criteria:**
-  - **Feedback Trigger:** Header/toolbar includes a subtle, unobtrusive **Feedback** button (styled consistently with the version badge from `UX-04`) that opens the configured Google Form in a new browser tab (`target="_blank"` with `rel="noopener noreferrer"`).
-  - **Lightweight Form Structure:** External Google Form is short and focused (e.g., feedback category, brief description, and optional contact field) to minimize user friction.
-  - **Screenshot Support:** Form includes an optional file-upload field allowing users to attach circuit screenshots or bug visuals.
-  - **Maintainer Triage Sheet:** Form responses are linked to a structured, easy-to-read Google Sheet for maintainer review and backlog prioritization.
+  - **Feedback Trigger:** Header/toolbar includes a subtle, unobtrusive **Feedback** button (styled consistently with the version badge from `UX-04`) that opens the configured [Google Form](https://docs.google.com/forms/d/e/1FAIpQLScJfFEd7wUYYt3rLPrP0hNsfANkWrWu-rFkbtWvliyA_hBnNA/viewform) in a new browser tab (`target="_blank"` with `rel="noopener noreferrer"`).
+  - **Lightweight Form Structure:** External Google Form is short and focused (feedback category, description, optional screenshot upload, optional circuit file upload, and optional email/GitHub handle) to minimize user friction.
+  - **Screenshot & Circuit File Support:** Form includes separate optional file-upload fields allowing users to attach circuit screenshots and saved `.json` circuit files to reproduce issues.
+  - **Maintainer Triage Sheet:** Form responses automatically populate the structured [Feedback Responses Google Sheet](https://docs.google.com/spreadsheets/d/13joEoFH8V5ZNl5yvCOCEjExBiz2dGL3c6PM6u-5Hol8/edit?usp=sharing) (`Anyone with the link: Viewer`) with restricted Google Drive folders for uploaded screenshots and circuit files.
   - **Offline & Serverless Safety:** Button operates as a standard external link with zero runtime network requests or third-party scripts bundled into the simulator.
   - **Automated Tests:** Unit tests (`node --test`, structured with **Setup, Execute, Assert, Teardown**) verify the feedback link metadata/URL configuration renders cleanly without breaking offline execution.
 - **Screenshot & Circuit File Support:** Form includes an optional file-upload field allowing users to attach circuit screenshots or saved `.json` circuit files to reproduce issues.

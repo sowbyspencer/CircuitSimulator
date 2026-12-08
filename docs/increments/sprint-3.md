@@ -25,6 +25,13 @@ The integrated product (`main`) now supports:
 - Subtle top-bar **Feedback** button (`src/feedback.js`) opening a lightweight external Google Form in a new tab for feedback, feature requests, and screenshot or circuit file uploads, backed by a structured Google Sheet for maintainer triage.
 - Automated GitHub Actions CI/CD workflow (`.github/workflows/deploy.yml`) running `npm test` and `npm run build` on every push to `main` and deploying to GitHub Pages only when all tests pass.
 
+### Feedback & Triage Resources (`UX-06`)
+
+- **Public Submission Form:** [Circuit Simulator: Feedback, Bug Report, & Feature Request](https://docs.google.com/forms/d/e/1FAIpQLScJfFEd7wUYYt3rLPrP0hNsfANkWrWu-rFkbtWvliyA_hBnNA/viewform) _(Public)_
+- **Responses Spreadsheet:** [Feedback Responses Sheet](https://docs.google.com/spreadsheets/d/13joEoFH8V5ZNl5yvCOCEjExBiz2dGL3c6PM6u-5Hol8/edit?usp=sharing) _(Anyone with the link: Viewer)_
+- **Uploaded Screenshots Folder:** [Google Drive — Screenshots](https://drive.google.com/drive/folders/1paemPuweM-tk-10DOCk9_ljz0wD1jogpAYdejTJLlGAnlc8RNHWQHXfMwirMwgiQ-sSUcNpq?usp=sharing) _(Restricted to maintainer)_
+- **Uploaded Circuit Files Folder:** [Google Drive — Circuit Files](https://drive.google.com/drive/folders/1g_wXeDq7NOLMZ2yIkWcUZeo0HceqhLQ6_Qb-HNZNCauA9_tQJlW1pjZF8hsoV_DZlMAf5Bdl?usp=sharing) _(Restricted to maintainer)_
+
 ## Definition of Done Verification
 
 - **Automated Tests:** `npm test` (`node --test`) passes across all 87 unit and integration tests (`buildInfo.test.js`, `versionHistory.test.js`, `feedback.test.js`, `load.test.js`, `circuit.test.js`, `appActions.test.js`, `loadThermal.test.js`, and `wireActions.test.js`), structured using the **Setup, Execute, Assert, Teardown** pattern.
